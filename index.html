@@ -17,7 +17,33 @@
          padding-bottom: 96px; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; cursor: pointer; }
   header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
-  header h1 { margin: 0; padding: 14px 16px 6px; font-size: 20px; }
+  header h1 { margin: 0; font-size: 20px; min-width: 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 6px; }
+  .pill { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px; font-size: 14px; color: var(--ink); }
+  .back { border: 0; background: none; font-size: 15px; color: var(--green-dark); padding: 0; }
+  #orderList { padding: 8px 16px; display: grid; gap: 10px; }
+  .ocard { display: grid; gap: 4px; width: 100%; text-align: left; background: var(--card); border: 0; border-radius: 14px; padding: 12px 14px; color: var(--ink); }
+  .ocard .row1 { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .ocard .no { font-weight: 700; }
+  .ocard .sub { color: var(--muted); font-size: 13px; }
+  .ocard .what { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ocard .amt2 { font-weight: 700; }
+  .badge { flex: none; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; }
+  .badge.unpaid { background: #fde8e7; color: #b3261e; }
+  .badge.checking { background: #fff4e5; color: #8a4b00; }
+  .badge.paid { background: #e6f7ec; color: #05813a; }
+  .badge.cancel { background: #ececef; color: #6e6e73; }
+  .tl { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 0; }
+  .tl li { position: relative; padding: 0 0 12px 26px; font-size: 14px; color: var(--muted); }
+  .tl li::before { content: ''; position: absolute; left: 4px; top: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); }
+  .tl li::after { content: ''; position: absolute; left: 10px; top: 19px; bottom: 0; width: 2px; background: var(--line); }
+  .tl li:last-child::after { display: none; }
+  .tl li.on { color: var(--ink); }
+  .tl li.on::before { border-color: var(--green); background: var(--green); }
+  .tl small { display: block; font-size: 12px; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+  .qrpay { text-align: center; margin: 12px 0; }
+  .qrpay img { width: 220px; max-width: 70vw; border-radius: 12px; border: 1px solid var(--line); }
   #cats { display: flex; gap: 8px; overflow-x: auto; padding: 6px 16px 12px; scrollbar-width: none; }
   #cats button { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; font-size: 14px; }
   #cats button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
@@ -77,7 +103,7 @@
 <body>
 
 <div id="app">
-  <header><h1 id="shopName">กำลังโหลดเมนู…</h1><nav id="cats"></nav></header>
+  <header><div class="top"><h1 id="shopName">กำลังโหลดเมนู…</h1><button class="pill" id="toOrders">🧾 ออเดอร์ของฉัน</button></div><nav id="cats"></nav></header>
   <div id="closed" class="banner" hidden></div>
   <main id="menu"><div class="loading">กำลังโหลด…</div></main>
   <div id="cartBar" hidden>
@@ -88,7 +114,12 @@
 <div id="overlay" hidden></div>
 <section id="itemSheet" class="sheet" hidden></section>
 <section id="cartSheet" class="sheet" hidden></section>
+<section id="orderSheet" class="sheet" hidden></section>
 <section id="done" hidden></section>
+<section id="orders" hidden>
+  <header><div class="top"><button class="back" id="toMenu">← กลับไปเมนู</button><h1>ออเดอร์ของฉัน</h1></div></header>
+  <div id="orderList"></div>
+</section>
 
 <script>
 // ===== ตั้งค่า: แก้ 2 บรรทัดนี้ =====
@@ -114,6 +145,10 @@ async function main() {
     const res = await fetch(API_URL + '?action=menu');
     shop = await res.json();
     renderMenu();
+    // เปิดจากปุ่ม "ดูออเดอร์ของฉัน" ในแชท (liff.line.me/<id>?view=orders)
+    const q = new URLSearchParams(location.search);
+    const state = new URLSearchParams((q.get('liff.state') || '').replace(/^[^?]*\?/, ''));
+    if (q.get('view') === 'orders' || state.get('view') === 'orders') openOrders();
   } catch (e) {
     $('#menu').innerHTML = '<div class="banner">โหลดเมนูไม่สำเร็จ: ' + esc(e.message) + '</div>';
   }
@@ -314,7 +349,9 @@ async function showDone(o) {
       <li>โอนยอด <b>${baht(o.total)}</b> ให้ตรงทุกสตางค์</li>
       <li>ส่งรูป<b>สลิปโอนเงิน</b>ในแชท LINE ของร้าน</li>
     </ol>
-    <button class="btn" id="backChat">กลับไปที่แชท</button>`;
+    <button class="btn" id="backChat">กลับไปที่แชท</button>
+    <button class="btn ghost" id="seeOrders" style="margin-top:10px">ดูออเดอร์ของฉัน</button>`;
+  $('#seeOrders').onclick = () => openOrders();
 
   // ส่งข้อความในนามลูกค้า → บอทตอบสรุปออเดอร์ + QR ในแชท (ใช้ reply ไม่เสียโควตา push)
   // (ทำได้เฉพาะเมื่อเปิดจากในแชทของร้าน ถ้าไม่ได้ ลูกค้ายังเห็น QR ในหน้านี้อยู่ดี)
@@ -324,9 +361,108 @@ async function showDone(o) {
   $('#backChat').onclick = () => liff.isInClient() ? liff.closeWindow() : location.reload();
 }
 
+// ===== ออเดอร์ของฉัน =====
+const PAY_LABEL = { unpaid: 'ยังไม่จ่าย', checking: 'รอร้านตรวจสลิป', paid: 'จ่ายแล้ว', cancel: 'ยกเลิก' };
+const FLOW = ['รอชำระ', 'รอตรวจสลิป', 'ชำระแล้ว', 'กำลังทำ', 'พร้อมรับ/กำลังส่ง', 'เสร็จสิ้น'];
+let myOrders = [];
+
+function showView(name) {
+  closeSheets();
+  $('#app').hidden = name !== 'menu';
+  $('#orders').hidden = name !== 'orders';
+  $('#done').hidden = true;
+  window.scrollTo(0, 0);
+}
+$('#toOrders').onclick = () => openOrders();
+$('#toMenu').onclick = () => { showView('menu'); renderMenu(); };
+
+async function openOrders() {
+  showView('orders');
+  const list = $('#orderList');
+  list.innerHTML = '<div class="loading">กำลังโหลดออเดอร์…</div>';
+  try {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'myorders', idToken: liff.getIDToken() }) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    myOrders = data.orders;
+  } catch (e) {
+    list.innerHTML = '<div class="banner">' + esc(e.message || 'โหลดออเดอร์ไม่สำเร็จ') + '</div>';
+    return;
+  }
+  list.innerHTML = myOrders.length ? myOrders.map((o, i) => `
+    <button class="ocard" data-i="${i}">
+      <div class="row1"><span class="no">#${esc(o.no)}</span><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
+      <div class="what">${esc(o.items.map(it => it.name + ' x' + it.qty).join(', '))}</div>
+      <div class="row1"><span class="sub">${esc(o.time)} · ${esc(o.status)}</span><span class="amt2">${baht(o.total)}</span></div>
+    </button>`).join('') : '<div class="empty">ยังไม่มีออเดอร์<br><br><button class="btn" id="goMenu">ไปสั่งอาหาร</button></div>';
+  list.onclick = e => {
+    if (e.target.id === 'goMenu') return $('#toMenu').onclick();
+    const b = e.target.closest('.ocard'); if (b) openOrder(myOrders[b.dataset.i]);
+  };
+}
+
+function openOrder(o) {
+  const el = $('#orderSheet');
+  const idx = FLOW.indexOf(o.status);
+  const steps = [
+    ['สั่งออเดอร์', o.time],
+    ['ส่งสลิปแล้ว', o.slipTime],
+    ['ร้านยืนยันยอดแล้ว', o.paidTime],
+    ['ร้านกำลังทำ', ''],
+    [o.delivery ? 'กำลังจัดส่ง' : 'พร้อมรับที่ร้าน', ''],
+    ['เสร็จสิ้น', ''],
+  ];
+  el.innerHTML = `
+    <button class="close" data-close>×</button>
+    <h3>ออเดอร์ #${esc(o.no)}</h3>
+    <div class="hint">${esc(o.time)} · ${o.delivery ? 'จัดส่ง' : 'รับที่ร้าน'}</div>
+    <div style="margin-top:8px"><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
+    ${o.pay === 'cancel' ? '<div class="banner">ออเดอร์นี้ถูกยกเลิก หากมีข้อสงสัยพิมพ์สอบถามร้านในแชทได้เลย</div>' : `
+      <ul class="tl">${steps.map(([t, time], i) => `<li class="${i <= idx ? 'on' : ''}">${t}${time ? `<small>${esc(time)}</small>` : ''}</li>`).join('')}</ul>`}
+    ${o.items.map(it => `<div class="line"><div class="info">${it.qty}× ${esc(it.name)}<small>${esc(it.opt)}</small></div><b>${baht(it.total)}</b></div>`).join('')}
+    <div class="sum">
+      ${o.fee ? `<div><span>ค่าอาหาร</span><span>${baht(o.food)}</span></div><div><span>ค่าส่ง</span><span>${baht(o.fee)}</span></div>` : ''}
+      <div class="total"><span>ยอดที่ต้องโอน</span><span>${baht(o.total)}</span></div>
+    </div>
+    ${o.delivery && o.address ? `<div class="hint">ส่งที่: ${esc(o.address)}</div>` : ''}
+    ${o.note ? `<div class="hint">หมายเหตุ: ${esc(o.note)}</div>` : ''}
+    ${o.qrUrl ? `<div class="qrpay"><img src="${esc(o.qrUrl)}" alt="PromptPay QR">
+      <div class="hint">สแกนจ่าย ${baht(o.total)} (ตรงทุกสตางค์) แล้วส่งรูปสลิปในแชทของร้าน</div></div>` : ''}
+    <div class="err" id="reErr"></div>
+    <button class="btn" id="reorder">สั่งซ้ำ</button>`;
+  el.onclick = e => { if (e.target.hasAttribute('data-close')) closeSheets(); };
+  $('#reorder').onclick = () => reorder(o);
+  openSheet(el);
+}
+
+/** ใส่รายการเดิมลงตะกร้า ใช้ราคาปัจจุบัน ข้ามเมนูที่ปิดขายหรือตัวเลือกที่ไม่มีแล้ว */
+function reorder(o) {
+  const skipped = [];
+  o.items.forEach(it => {
+    const m = shop.items.find(x => x.id === it.menuId);
+    if (!m) return skipped.push(it.name);
+    const options = {}, names = [];
+    it.opt.split(', ').filter(Boolean).forEach(n => {
+      const g = m.options.find(g => g.choices.some(c => c.name === n));
+      if (g) { (options[g.group] = options[g.group] || []).push(n); names.push(n); }
+    });
+    if (m.options.some(g => g.required && (options[g.group] || []).length !== 1)) return skipped.push(it.name);
+    const unit = m.price + names.reduce((s, n) => s + m.options.flatMap(g => g.choices).find(c => c.name === n).price, 0);
+    const key = m.id + '|' + JSON.stringify(options);
+    const same = cart.find(l => l.key === key);
+    if (same) same.qty = Math.min(50, same.qty + it.qty);
+    else cart.push({ key, menuId: m.id, name: m.name, optText: names.join(', '), options, unit, qty: it.qty });
+  });
+  if (!cart.length) { $('#reErr').textContent = 'เมนูในออเดอร์นี้ปิดขายแล้วทั้งหมด'; return; }
+  showView('menu');
+  renderMenu();
+  openCart();
+  if (skipped.length) $('#cartErr').textContent = 'เมนูที่ปิดขายแล้ว ไม่ได้ใส่ตะกร้า: ' + skipped.join(', ');
+}
+
 // ===== sheet helpers =====
 function openSheet(el) { $('#overlay').hidden = false; el.hidden = false; }
-function closeSheets() { $('#overlay').hidden = true; $('#itemSheet').hidden = true; $('#cartSheet').hidden = true; }
+function closeSheets() { $('#overlay').hidden = true; $('#itemSheet').hidden = true; $('#cartSheet').hidden = true; $('#orderSheet').hidden = true; }
 $('#overlay').onclick = closeSheets;
 
 main();
