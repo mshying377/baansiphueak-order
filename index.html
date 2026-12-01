@@ -70,6 +70,8 @@
   #done .amt { font-size: 30px; font-weight: 700; color: var(--green-dark); margin: 6px 0; }
   #done ol { text-align: left; max-width: 360px; margin: 16px auto; padding-left: 20px; line-height: 1.8; }
   .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+  .locked { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 15px; line-height: 1.6; }
+  .locked small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -100,6 +102,7 @@ const baht = n => '฿' + Number(n).toLocaleString('en-US', { minimumFractionDig
 
 let shop = null;      // ข้อมูลจาก API
 let profile = null;
+let saved = null;     // ข้อมูลลูกค้าเก่าจากแท็บ Customers {name, phone, address, locked, lastDelivery}
 let cart = [];        // [{key, menuId, name, optText, options, unit, qty}]
 
 async function main() {
@@ -107,12 +110,21 @@ async function main() {
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
     profile = await liff.getProfile().catch(() => null);
+    loadSaved();
     const res = await fetch(API_URL + '?action=menu');
     shop = await res.json();
     renderMenu();
   } catch (e) {
     $('#menu').innerHTML = '<div class="banner">โหลดเมนูไม่สำเร็จ: ' + esc(e.message) + '</div>';
   }
+}
+
+// ส่ง ID token ทาง POST (ไม่ใส่ใน URL) ถ้าโหลดไม่ได้ ลูกค้าก็แค่กรอกเอง
+async function loadSaved() {
+  try {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'profile', idToken: liff.getIDToken() }) });
+    saved = (await res.json()).customer || null;
+  } catch (e) { saved = null; }
 }
 
 function renderMenu() {
@@ -198,12 +210,26 @@ $('#openCart').onclick = () => openCart();
 
 function openCart() {
   const el = $('#cartSheet');
+  const mode = $('input[name="mode"]:checked');
+  const locked = !!saved?.locked;
   const keep = {
-    name: $('#cName')?.value ?? (profile?.displayName || ''),
-    phone: $('#cPhone')?.value ?? '', address: $('#cAddr')?.value ?? '', note: $('#cNote')?.value ?? '',
-    delivery: $('input[name="mode"]:checked')?.value === 'delivery',
+    name: $('#cName')?.value ?? (saved?.name || profile?.displayName || ''),
+    phone: $('#cPhone')?.value ?? (saved?.phone || ''),
+    address: $('#cAddr')?.value ?? (saved?.address || ''),
+    note: $('#cNote')?.value ?? '',
+    delivery: shop.allowDelivery && (mode ? mode.value === 'delivery' : !!saved?.lastDelivery),
   };
   const fee = keep.delivery ? shop.deliveryFee : 0;
+  // ลูกค้าที่ร้านล็อกข้อมูลไว้ แสดงอย่างเดียว แก้ไม่ได้ (ถ้าร้านยังไม่มีที่อยู่ ให้กรอกที่อยู่เองได้)
+  const addrLocked = locked && !!saved.address;
+  const who = locked ? `
+    <div class="locked"><b>${esc(saved.name)}</b> · ${esc(saved.phone)}
+      ${keep.delivery && addrLocked ? `<div>${esc(saved.address)}</div>` : ''}
+      <small>ร้านบันทึกข้อมูลนี้ไว้ให้แล้ว ต้องการเปลี่ยน กรุณาแจ้งร้านในแชท</small></div>` : `
+    <label class="f">ชื่อผู้รับ</label><input class="f" id="cName" value="${esc(keep.name)}">
+    <label class="f">เบอร์โทร</label><input class="f" id="cPhone" type="tel" inputmode="tel" value="${esc(keep.phone)}">`;
+  const addrInput = addrLocked ? '' :
+    `<div ${keep.delivery ? '' : 'hidden'}><label class="f">ที่อยู่จัดส่ง</label><textarea class="f" id="cAddr" rows="3">${esc(keep.address)}</textarea></div>`;
   el.innerHTML = `
     <button class="close" data-close>×</button>
     <h3>ตะกร้าของคุณ</h3>
@@ -211,16 +237,16 @@ function openCart() {
       <div class="line"><div class="info">${esc(l.name)}<small>${esc(l.optText)}</small>${baht(l.unit * l.qty)}</div>
       <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join('')}
 
-    <label class="f">ชื่อผู้รับ</label><input class="f" id="cName" value="${esc(keep.name)}">
-    <label class="f">เบอร์โทร</label><input class="f" id="cPhone" type="tel" inputmode="tel" value="${esc(keep.phone)}">
+    ${who}
     ${shop.allowDelivery ? `
       <label class="f">รับอาหาร</label>
       <div class="seg">
         <label><input type="radio" name="mode" value="pickup" ${keep.delivery ? '' : 'checked'}>รับที่ร้าน</label>
         <label><input type="radio" name="mode" value="delivery" ${keep.delivery ? 'checked' : ''}>จัดส่ง (+${baht(shop.deliveryFee)})</label>
       </div>
-      <div ${keep.delivery ? '' : 'hidden'}><label class="f">ที่อยู่จัดส่ง</label><textarea class="f" id="cAddr" rows="3">${esc(keep.address)}</textarea></div>` : ''}
+      ${addrInput}` : ''}
     <label class="f">หมายเหตุถึงร้าน (ถ้ามี)</label><input class="f" id="cNote" value="${esc(keep.note)}">
+    ${locked ? '' : '<div class="hint">ร้านจะจำชื่อ เบอร์ และที่อยู่ไว้ กรอกให้อัตโนมัติในการสั่งครั้งถัดไป</div>'}
 
     <div class="sum">
       <div><span>ค่าอาหาร</span><span>${baht(foodTotal())}</span></div>
@@ -254,7 +280,10 @@ async function submitOrder() {
     action: 'order',
     idToken: liff.getIDToken(),
     items: cart.map(l => ({ menuId: l.menuId, qty: l.qty, options: l.options })),
-    customer: { name: $('#cName').value, phone: $('#cPhone').value, delivery, address: $('#cAddr')?.value || '', note: $('#cNote').value },
+    customer: {
+      name: $('#cName')?.value ?? saved?.name ?? '', phone: $('#cPhone')?.value ?? saved?.phone ?? '',
+      delivery, address: $('#cAddr')?.value ?? saved?.address ?? '', note: $('#cNote').value,
+    },
   };
   btn.disabled = true; btn.textContent = 'กำลังส่งออเดอร์…'; $('#cartErr').textContent = '';
   try {
