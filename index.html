@@ -446,7 +446,7 @@ function openOrder(o) {
 
 /** ใส่รายการเดิมลงตะกร้า ใช้ราคาปัจจุบัน ข้ามเมนูที่ปิดขายหรือตัวเลือกที่ไม่มีแล้ว */
 function reorder(o) {
-  const skipped = [];
+  const skipped = [], dropped = [];
   o.items.forEach(it => {
     const m = shop.items.find(x => x.id === it.menuId);
     if (!m) return skipped.push(it.name);
@@ -454,6 +454,7 @@ function reorder(o) {
     it.opt.split(', ').filter(Boolean).forEach(n => {
       const g = m.options.find(g => g.choices.some(c => c.name === n));
       if (g) { (options[g.group] = options[g.group] || []).push(n); names.push(n); }
+      else dropped.push(n + ' (' + m.name + ')');
     });
     if (m.options.some(g => g.required && (options[g.group] || []).length !== 1)) return skipped.push(it.name);
     const unit = m.price + names.reduce((s, n) => s + m.options.flatMap(g => g.choices).find(c => c.name === n).price, 0);
@@ -466,7 +467,10 @@ function reorder(o) {
   showView('menu');
   renderMenu();
   openCart();
-  if (skipped.length) $('#cartErr').textContent = 'เมนูที่ปิดขายแล้ว ไม่ได้ใส่ตะกร้า: ' + skipped.join(', ');
+  const notes = [];
+  if (skipped.length) notes.push('เมนูที่ปิดขายแล้ว ไม่ได้ใส่ตะกร้า: ' + skipped.join(', '));
+  if (dropped.length) notes.push('ตัวเลือกที่หมดแล้ว ตัดออกให้: ' + dropped.join(', '));
+  $('#cartErr').textContent = notes.join(' · ');
 }
 
 // ===== sheet helpers =====
