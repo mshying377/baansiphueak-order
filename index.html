@@ -101,6 +101,10 @@
   .privacy { margin-top: 10px; line-height: 1.5; }
   .banner.info { background: #eaf4ff; color: #0b4a7a; white-space: pre-line; }
   .notice { margin-top: 6px; color: #0b4a7a; }
+  .left { font-size: 12px; font-weight: 600; color: #b3261e; background: #fdecea; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+  .geo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .geo button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; min-height: 40px; padding: 0 12px; font-size: 14px; }
+  .geo .ok { color: var(--green-dark); font-size: 14px; }
   .conds .opt { padding: 6px 0; }
   select.f { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 16px; background: var(--card); }
 </style>
@@ -143,6 +147,7 @@ let shop = null;      // ข้อมูลจาก API
 let profile = null;
 let saved = null;     // ข้อมูลลูกค้าเก่าจากแท็บ Customers {name, phone, address, locked, lastDelivery}
 let cart = [];        // [{key, menuId, name, optText, options, unit, qty}]
+let geo = '';         // "lat,lng" จากปุ่มแชร์ตำแหน่ง (ไม่บังคับ)
 
 async function main() {
   try {
@@ -202,7 +207,7 @@ function renderMenu() {
       return `<button class="item" data-id="${esc(i.id)}" ${shop.open ? '' : 'disabled'}>
         ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy">` : '<div class="ph">🍽</div>'}
         <div><div class="t">${esc(i.name)}${n ? `<span class="in-cart">${n}</span>` : ''}</div>
-        <div class="d">${esc(i.desc)}</div><div class="p">${baht(i.price)}</div></div>
+        <div class="d">${esc(i.desc)}</div><div class="p">${baht(i.price)}${i.left != null && i.left <= 10 ? ` <span class="left">เหลือ ${i.left} ที่</span>` : ''}</div></div>
       </button>`;
     }).join('')}`).join('') || '<div class="banner">ยังไม่มีเมนูที่เปิดขาย</div>';
 
@@ -308,6 +313,9 @@ function openCart() {
     <label class="f">เบอร์โทร</label><input class="f" id="cPhone" type="tel" inputmode="tel" value="${esc(keep.phone)}">`;
   const addrInput = addrLocked ? '' :
     `<div ${keep.delivery ? '' : 'hidden'}><label class="f">ที่อยู่จัดส่ง</label><textarea class="f" id="cAddr" rows="3">${esc(keep.address)}</textarea></div>`;
+  const geoPick = keep.delivery && navigator.geolocation ? `<div class="geo">${geo
+      ? `<span class="ok">📍 แนบตำแหน่งแล้ว</span><button type="button" data-geo="clear">ลบตำแหน่ง</button>`
+      : `<button type="button" data-geo="get">📍 แชร์ตำแหน่งปัจจุบัน (ไม่บังคับ)</button><span class="hint">ช่วยให้คนส่งหาเจอง่ายขึ้น</span>`}</div>` : '';
   el.innerHTML = `
     <button class="close" data-close>×</button>
     <h3>ตะกร้าของคุณ</h3>
@@ -325,7 +333,8 @@ function openCart() {
       </div>
       ${keep.delivery && shop.deliveryNotice ? `<div class="hint notice">🛵 ${esc(shop.deliveryNotice)}</div>` : ''}
       ${zonePick}
-      ${addrInput}` : ''}
+      ${addrInput}
+      ${geoPick}` : ''}
     ${condPick}
     <label class="f" for="cNote">${noteNeeded ? 'หมายเหตุ / เวลา <b style="color:var(--danger)">*จำเป็น</b>' : 'หมายเหตุถึงร้าน (ถ้ามี)'}</label>
     <input class="f" id="cNote" value="${esc(keep.note)}" placeholder="${esc(noteNeeded ? notePlaceholder : '')}">
@@ -342,6 +351,8 @@ function openCart() {
 
   el.onclick = e => {
     if (e.target.hasAttribute('data-close')) return closeSheets();
+    const g = e.target.closest('[data-geo]');
+    if (g) return g.dataset.geo === 'clear' ? (geo = '', openCart()) : getGeo(g);
     const i = e.target.dataset.i;
     if (i !== undefined) {
       cart[i].qty += Number(e.target.dataset.d);
@@ -354,6 +365,14 @@ function openCart() {
   el.onchange = e => { if (e.target.name === 'mode' || e.target.name === 'zone') openCart(); };
   $('#submitBtn').onclick = submitOrder;
   openSheet(el);
+}
+
+function getGeo(btn) {
+  btn.disabled = true; btn.textContent = 'กำลังหาตำแหน่ง…';
+  navigator.geolocation.getCurrentPosition(
+    p => { geo = p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6); openCart(); },
+    () => { btn.disabled = false; btn.textContent = '📍 แชร์ตำแหน่งปัจจุบัน (ไม่บังคับ)'; $('#cartErr').textContent = 'หาตำแหน่งไม่ได้ (อาจยังไม่ได้อนุญาตตำแหน่ง) สั่งต่อได้โดยไม่ต้องแนบ'; },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 
 async function submitOrder() {
@@ -373,6 +392,7 @@ async function submitOrder() {
       name: $('#cName')?.value ?? saved?.name ?? '', phone: $('#cPhone')?.value ?? saved?.phone ?? '',
       mode, delivery, address: $('#cAddr')?.value ?? saved?.address ?? '', note: $('#cNote').value,
       zone: $('#cZone')?.value || '',
+      location: delivery ? geo : '',
       condiments: [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value),
     },
   };
