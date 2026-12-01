@@ -43,6 +43,7 @@
   .ocard .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); align-items: center; }
   .tag { background: var(--soft); color: var(--ink); padding: 2px 8px; border-radius: 6px; }
   .ocard .what { font-size: 15px; line-height: 1.5; }
+  .ocard .addr { font-size: 14px; color: var(--ink); border-left: 0; background: var(--soft); border-radius: 10px; padding: 6px 10px; white-space: pre-wrap; }
   .ocard .note { background: #FFF6E0; border-radius: 10px; padding: 6px 10px; font-size: 14px; }
   .ocard .r3 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .amt { font-size: 20px; font-weight: 700; }
@@ -147,6 +148,26 @@
   .form textarea { resize: vertical; min-height: 64px; }
   .hint { font-size: 13px; color: var(--muted); }
 
+  .warn { background: var(--red-bg); color: var(--red); font-weight: 700; border-radius: 6px; padding: 2px 8px; }
+  .warnbox { background: var(--red-bg); color: var(--red); border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
+  .actions-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .hist { padding: 6px 14px 10px; }
+  .hist .mon { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #EFE8DF; font-weight: 700; }
+  .hist .day { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid #F3EEE8; font-size: 14px; }
+  .hist .day:last-child { border-bottom: 0; }
+  .hist .day small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+  .hist .day b { text-align: right; }
+  #print { display: none; }
+  @media print {
+    @page { size: 58mm auto; margin: 2mm; }
+    body { padding: 0; background: #fff; }
+    body > *:not(#print) { display: none !important; }
+    #print { display: block; font-family: 'Sarabun', sans-serif; font-size: 12pt; color: #000; width: 54mm; }
+    #print h2 { font-size: 16pt; margin: 0 0 2mm; }
+    #print .big { font-size: 14pt; font-weight: 700; }
+    #print hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
+    #print .ln { display: flex; justify-content: space-between; gap: 2mm; }
+  }
   .toast { position: fixed; left: 16px; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 50; background: var(--ink); color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; text-align: center; }
   .center { min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center; }
   .center .box { display: grid; gap: 12px; max-width: 360px; }
@@ -182,6 +203,7 @@
 <div id="detail" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="dTitle"></div>
 <div id="zoom" class="zoom hidden"></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="print" aria-hidden="true"></div>
 
 <script>
 const LIFF_ID = '2012891211-4Wt0T309';
@@ -383,8 +405,10 @@ function renderOrders() {
     return '<article class="card ocard' + (st.fresh.has(o.no) ? ' new' : '') + '">' +
       '<button class="open-detail" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียดออเดอร์ ' + o.no + '">' +
       '<div class="r1"><span class="no">#' + esc(o.no) + '</span><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '">' + esc(o.status) + '</span></div>' +
-      '<div class="meta"><span class="tag">' + esc(modeTag(o)) + '</span><span>' + esc(o.name) + '</span><span>' + esc(o.time) + '</span></div>' +
+      '<div class="meta"><span class="tag">' + esc(modeTag(o)) + '</span><span>' + esc(o.name) + '</span><span>' + esc(o.time) + '</span>' +
+        (o.dup ? '<span class="warn">⚠ สลิปซ้ำ</span>' : '') + (o.blocked ? '<span class="warn">บล็อกแล้ว</span>' : '') + '</div>' +
       '<div class="what">' + esc(itemsLine(o)) + '</div>' +
+      (o.mode === 'จัดส่ง' && o.address ? '<div class="addr">ส่งที่: ' + esc(o.address) + (o.map ? ' · มีพิกัด' : '') + '</div>' : '') +
       (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
       '</button>' +
       '<div class="r3"><span class="amt">' + baht(o.total) + ' ฿</span>' + btn + '</div></article>';
@@ -449,19 +473,42 @@ function renderDetail(first) {
     '<div class="sheet-body">' +
     '<section class="card slip"><div class="slip-img">' + slipBox + '</div><div class="info"><span>ยอดที่ต้องโอน</span><strong>' + baht(o.total) + ' ฿</strong>' +
       (o.slipTime ? '<span>ส่งสลิปเมื่อ ' + esc(o.slipTime) + (o.slips > 1 ? ' (ส่งมา ' + o.slips + ' รูป)' : '') + '</span>' : '') +
-      (o.slipNote ? '<span>' + esc(o.slipNote) + '</span>' : '') +
+      (o.slipNote && !o.dup ? '<span>' + esc(o.slipNote) + '</span>' : '') +
       (o.status === S.WC ? '<span>เทียบยอดในสลิปกับยอดนี้ก่อนกดยืนยัน</span>' : '') + '</div></section>' +
+    (o.dup ? '<div class="warnbox">' + esc(o.slipNote) + '<br>ตรวจยอดและวันเวลาในสลิปให้ดีก่อนยืนยัน</div>' : '') +
+    (o.blocked ? '<div class="warnbox">ลูกค้านี้ถูกบล็อกแล้ว สั่งออนไลน์ใหม่ไม่ได้</div>' : '') +
     '<section class="card items">' + o.items.map(i => '<div class="ln"><span>' + esc(i.name) + ' ×' + i.qty + (i.opt ? '<small>' + esc(i.opt) + '</small>' : '') + '</span><span>' + baht(i.total) + '</span></div>').join('') +
       (o.fee ? '<div class="ln"><span>ค่าส่ง</span><span>' + baht(o.fee) + '</span></div>' : '') +
       '<div class="ln sum"><span>รวม</span><span>' + baht(o.total) + ' ฿</span></div></section>' +
     '<section class="notebox"><span class="h">' + esc(modeTag(o)) + (o.note ? ' · หมายเหตุ' : '') + '</span>' +
       (o.note ? '<span class="b">' + esc(o.note) + '</span>' : '<span class="b" style="font-weight:400;font-size:15px">ไม่มีหมายเหตุ</span>') +
-      (deliver && o.address ? '<span style="font-size:15px">ที่อยู่: ' + esc(o.address) + '</span>' : '') + '</section>' +
+      (deliver && o.address ? '<span style="font-size:15px">ที่อยู่: ' + esc(o.address) + '</span>' : '') +
+      (o.map && o.map.indexOf('https://www.google.com/maps?q=') === 0 ? '<a class="btn btn-ghost" style="justify-self:start;margin-top:6px" href="' + esc(o.map) + '" target="_blank" rel="noopener">📍 เปิดแผนที่ลูกค้า</a>' : '') + '</section>' +
     '<section class="card cust"><div><div class="n">' + esc(o.name) + '</div><div class="p">' + esc(o.phone) + '</div></div>' +
       (o.phone ? '<a class="btn btn-ghost" href="tel:' + esc(o.phone) + '" aria-label="โทรหาลูกค้า">โทร</a>' : '') + '</section>' +
+    '<div class="actions-row"><button class="btn btn-ghost" onclick="printOrder()">พิมพ์ใบออเดอร์</button>' +
+      '<button class="btn btn-ghost" onclick="blockCustomer(' + (o.blocked ? 'false' : 'true') + ')">' + (o.blocked ? 'ปลดบล็อกลูกค้า' : 'บล็อกลูกค้านี้') + '</button></div>' +
     (canCancel ? '<button class="linkbtn" onclick="setStatus(\'' + o.no + '\',\'' + S.CN + '\',{confirm:\'ยกเลิกออเดอร์ #' + o.no + ' ?\',close:true})">ยกเลิกออเดอร์นี้</button>' : '') +
     '</div>' + foot;
   if (first) { el.classList.remove('hidden'); el.scrollTop = 0; document.body.style.overflow = 'hidden'; }
+}
+async function blockCustomer(block) {
+  const o = st.orders.find(x => x.no === st.openNo); if (!o) return;
+  if (!confirm(block ? 'บล็อก ' + o.name + '? ลูกค้าคนนี้จะสั่งออนไลน์ไม่ได้อีก (ปลดได้ภายหลัง)' : 'ปลดบล็อก ' + o.name + '?')) return;
+  const d = await api('staff_block', { orderNo: o.no, block }).catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) return toast('บันทึกไม่สำเร็จ: ' + d.error, 4000);
+  o.blocked = block;
+  toast(block ? 'บล็อกแล้ว' : 'ปลดบล็อกแล้ว'); renderDetail(false); render();
+}
+/** ใบออเดอร์สำหรับเครื่องพิมพ์ใบเสร็จ 58 มม. (ใช้ปุ่มพิมพ์ของเบราว์เซอร์ — เปิดใน Chrome พิมพ์ได้แน่นอนกว่าในแอป LINE) */
+function printOrder() {
+  const o = st.orders.find(x => x.no === st.openNo); if (!o) return;
+  $('print').innerHTML = '<h2>#' + esc(o.no) + '</h2><div class="big">' + esc(modeTag(o)) + '</div><div>' + esc(o.time) + ' · ' + esc(o.name) + ' ' + esc(o.phone) + '</div><hr>' +
+    o.items.map(i => '<div class="ln"><span>' + esc(i.name) + (i.opt ? ' (' + esc(i.opt) + ')' : '') + '</span><b>×' + i.qty + '</b></div>').join('') +
+    (o.note ? '<hr><div class="big">' + esc(o.note) + '</div>' : '') +
+    (o.mode === 'จัดส่ง' && o.address ? '<hr><div>ส่ง: ' + esc(o.address) + '</div>' : '') +
+    '<hr><div class="ln"><span>รวม</span><b>' + baht(o.total) + ' ฿</b></div><div>' + esc(o.status) + '</div>';
+  setTimeout(() => window.print(), 50);
 }
 function zoomSlip() {
   if (!st.slip || !st.slip.image) return;
@@ -491,7 +538,8 @@ function renderMenu() {
       '<button class="opt' + (o.on ? '' : ' off') + '" aria-pressed="' + o.on + '" onclick="toggleOpt(\'' + esc(m.id) + '\',' + o.row + ')">' + esc(o.name) + (o.price ? ' +' + baht(o.price) : '') + (o.on ? '' : ' · หมด') + '</button>').join('') + '</div>').join('');
     return '<section class="card mitem' + (m.on ? '' : ' off') + '"><div class="mrow">' +
       (m.image ? '<img class="mthumb" src="' + esc(m.image) + '" alt="" loading="lazy">' : '<div class="mthumb"></div>') +
-      '<div class="mtxt"><b>' + esc(m.name) + '</b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') + '</div>' +
+      '<div class="mtxt"><b>' + esc(m.name) + '</b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') +
+        (m.limit ? '<span' + (m.sold >= m.limit ? ' class="offlbl"' : '') + '>วันนี้ขายแล้ว ' + m.sold + '/' + m.limit + (m.sold >= m.limit ? ' · หมดแล้ววันนี้' : '') + '</span>' : '') + '</div>' +
       '<button class="sw" aria-pressed="' + m.on + '" aria-label="' + esc(m.name) + (m.on ? ' ขายอยู่' : ' ปิดขาย') + '" onclick="toggleMenu(\'' + esc(m.id) + '\')"></button></div>' +
       (opts ? '<div class="opts">' + opts + '</div>' : '') + '</section>';
   }).join('');
@@ -529,8 +577,31 @@ function renderShop() {
       '<label>ข้อความตอนปิดร้าน<input id="fClosed" type="text" value="' + esc(s.closed_message) + '"></label>' +
       '<button class="btn btn-brown btn-big" onclick="saveTexts(this)">บันทึก</button>' +
     '</section>' +
-    '<p class="hint">เวลาเปิด-ปิด วันหยุด โซนจัดส่ง และยอดย้อนหลัง แก้/ดูใน Google Sheet (แท็บ Config, Zones, Summary)</p>' +
+    '<section class="card"><div class="setrow"><div class="tx"><b>ยอดย้อนหลัง</b><span>สรุปทุกวันตอนตี 5 (นับเฉพาะที่จ่ายแล้ว)</span></div>' +
+      (st.hist ? '' : '<button class="btn btn-ghost" onclick="loadHistory(this)">ดู</button>') + '</div>' + histHtml() + '</section>' +
+    '<p class="hint">เวลาเปิด-ปิด วันหยุด โซนจัดส่ง และจำกัดจำนวนต่อวัน แก้ใน Google Sheet (แท็บ Config, Zones, Menu)</p>' +
     '<p class="hint">เข้าใช้เป็น ' + esc(st.name) + ' · ' + (st.soundOn ? 'เสียงเตือนเปิดอยู่' : 'เสียงเตือนปิดอยู่') + '</p>';
+}
+async function loadHistory(btn) {
+  btn.disabled = true; btn.textContent = 'กำลังโหลด…';
+  const d = await api('staff_history').catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) { btn.disabled = false; btn.textContent = 'ดู'; return toast('โหลดไม่สำเร็จ: ' + d.error, 4000); }
+  st.hist = d.days; renderShop();
+}
+function histHtml() {
+  if (!st.hist) return '';
+  if (!st.hist.length) return '<div class="hist"><div class="empty" style="padding:16px">ยังไม่มียอดย้อนหลัง (เริ่มมีหลังปิดยอดวันแรก)</div></div>';
+  const TH_M = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const TH_D = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
+  const months = {};
+  st.hist.forEach(d => { const m = months[d.month] = months[d.month] || { sales: 0, paid: 0, days: [] }; m.sales += d.sales; m.paid += d.paid; m.days.push(d); });
+  return '<div class="hist">' + Object.keys(months).sort().reverse().map(k => {
+    const m = months[k], ym = k.split('-').map(Number);
+    return '<div class="mon"><span>' + TH_M[ym[1] - 1] + ' ' + (ym[0] + 543) + ' · ' + m.paid + ' ออเดอร์</span><span>' + baht(m.sales) + ' ฿</span></div>' +
+      m.days.map(d => { const dt = new Date(d.date + 'T12:00:00');
+        return '<div class="day"><span>' + TH_D[dt.getDay()] + ' ' + dt.getDate() + ' ' + TH_M[dt.getMonth()] + ' · จ่าย ' + d.paid + '/' + d.orders + (d.cancel ? ' · ไม่จ่าย/ยกเลิก ' + d.cancel : '') + '</span><b>' + baht(d.sales) + '</b>' +
+          (d.top ? '<small>ขายดี: ' + esc(d.top) + '</small>' : '') + '</div>'; }).join('');
+  }).join('') + '</div>';
 }
 async function toggleCfg(key) {
   const v = !st.shop[key];
