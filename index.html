@@ -98,6 +98,7 @@
   .loading { text-align: center; color: var(--muted); padding: 40px 0; }
   .locked { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 15px; line-height: 1.6; }
   .locked small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .privacy { margin-top: 10px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -290,7 +291,7 @@ function openCart() {
       </div>
       ${addrInput}` : ''}
     <label class="f">หมายเหตุถึงร้าน (ถ้ามี)</label><input class="f" id="cNote" value="${esc(keep.note)}">
-    ${locked ? '' : '<div class="hint">ร้านจะจำชื่อ เบอร์ และที่อยู่ไว้ กรอกให้อัตโนมัติในการสั่งครั้งถัดไป</div>'}
+    ${shop.privacyNote ? `<div class="hint privacy">🔒 ${esc(shop.privacyNote)}</div>` : ''}
 
     <div class="sum">
       <div><span>ค่าอาหาร</span><span>${baht(foodTotal())}</span></div>
