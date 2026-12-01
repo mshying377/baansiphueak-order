@@ -99,6 +99,10 @@
   .locked { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg); font-size: 15px; line-height: 1.6; }
   .locked small { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
   .privacy { margin-top: 10px; line-height: 1.5; }
+  .banner.info { background: #eaf4ff; color: #0b4a7a; white-space: pre-line; }
+  .notice { margin-top: 6px; color: #0b4a7a; }
+  .conds .opt { padding: 6px 0; }
+  select.f { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 16px; background: var(--card); }
 </style>
 </head>
 <body>
@@ -106,6 +110,7 @@
 <div id="app">
   <header><div class="top"><h1 id="shopName">กำลังโหลดเมนู…</h1><button class="pill" id="toOrders">🧾 ออเดอร์ของฉัน</button></div><nav id="cats"></nav></header>
   <div id="closed" class="banner" hidden></div>
+  <div id="announce" class="banner info" hidden></div>
   <main id="menu"><div class="loading">กำลังโหลด…</div></main>
   <div id="cartBar" hidden>
     <button class="btn" id="openCart"><span>ดูตะกร้า (<span id="cartCount">0</span>)</span><span id="cartTotal"></span></button>
@@ -129,6 +134,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbytli19qHf76Inkxer2ZnNA
 // =================================
 
 const $ = s => document.querySelector(s);
+// เมนูที่ขายเป็นน้ำหนัก เช่น "หมูกรอบ (ขีดละ)" → นับจำนวนเป็น "ขีด"
+const uomOf = name => /ขีด/.test(name || '') ? 'ขีด' : '';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const baht = n => '฿' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 
@@ -171,6 +178,9 @@ function renderMenu() {
   $('#shopName').textContent = shop.shopName;
   document.title = shop.shopName;
   if (!shop.open) { $('#closed').hidden = false; $('#closed').textContent = shop.closedMessage; }
+  const ann = [shop.announcement, shop.open ? shop.deliveryNotice : ''].filter(Boolean).join('\n');
+  $('#announce').hidden = !ann;
+  $('#announce').textContent = ann;
 
   // หมวด "เมนูแนะนำ" ขึ้นก่อน (เมนูที่ร้านติ๊ก "แนะนำ" ในแท็บ Menu) แล้วตามด้วยหมวดปกติ
   const sections = [];
@@ -214,7 +224,8 @@ function openItem(item) {
       ${g.choices.map(c => `
         <label class="opt"><input type="${g.required ? 'radio' : 'checkbox'}" name="g${gi}" value="${esc(c.name)}" data-price="${c.price}">
         <span>${esc(c.name)}</span><em>${c.price ? '+' + baht(c.price) : ''}</em></label>`).join('')}`).join('')}
-    <div class="qty"><button data-q="-1">−</button><b id="q">1</b><button data-q="1">+</button></div>
+    ${uomOf(item.name) ? `<div class="grp">จำนวน <small>(${uomOf(item.name)})</small></div>` : ''}
+    <div class="qty"><button data-q="-1">−</button><b id="q">1</b>${uomOf(item.name) ? `<span class="hint">${uomOf(item.name)}</span>` : ''}<button data-q="1">+</button></div>
     <div class="err" id="itemErr"></div>
     <button class="btn" id="addBtn"></button>`;
 
@@ -263,8 +274,25 @@ function openCart() {
     address: $('#cAddr')?.value ?? (saved?.address || ''),
     note: $('#cNote')?.value ?? '',
     delivery: shop.allowDelivery && (mode ? mode.value === 'delivery' : !!saved?.lastDelivery),
+    zone: $('#cZone')?.value ?? '',
+    condiments: $('#cartSheet input[name="cond"]') ? [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value) : [],
   };
-  const fee = keep.delivery ? shop.deliveryFee : 0;
+  // ค่าส่ง: มีโซน → ตามโซนที่เลือก (ไม่เลือก = ร้านแจ้งค่าส่งเพิ่มทีหลัง) · ไม่มีโซน → ค่าส่งค่าเดียว
+  const zones = shop.zones || [];
+  const zone = zones.find(z => z.name === keep.zone);
+  const fee = !keep.delivery ? 0 : zones.length ? (zone ? zone.fee : 0) : shop.deliveryFee;
+  const feeText = f => f ? '+' + baht(f) : 'ส่งฟรี';
+  const zonePick = keep.delivery && zones.length ? `
+    <label class="f" for="cZone">โซนจัดส่ง</label>
+    <select class="f" id="cZone" name="zone">
+      ${zones.map(z => `<option value="${esc(z.name)}" ${z.name === keep.zone ? 'selected' : ''}>${esc(z.name)} (${feeText(z.fee)})</option>`).join('')}
+      <option value="" ${zone ? '' : 'selected'}>ไม่แน่ใจ / อยู่นอกพื้นที่ (ร้านแจ้งค่าส่ง)</option>
+    </select>
+    ${zone ? '' : '<div class="hint">ร้านจะเช็คที่อยู่แล้วแจ้งค่าส่งในแชท ให้โอนค่าส่งเพิ่มภายหลัง</div>'}` : '';
+  const conds = shop.condiments || [];
+  const condPick = conds.length ? `
+    <label class="f">ขอเครื่องปรุง (ฟรี)</label>
+    <div class="conds">${conds.map((c, i) => `<label class="opt"><input type="checkbox" id="cond${i}" name="cond" value="${esc(c)}" ${keep.condiments.includes(c) ? 'checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div>` : '';
   // ลูกค้าที่ร้านล็อกข้อมูลไว้ แสดงอย่างเดียว แก้ไม่ได้ (ถ้าร้านยังไม่มีที่อยู่ ให้กรอกที่อยู่เองได้)
   const addrLocked = locked && !!saved.address;
   const who = locked ? `
@@ -280,22 +308,25 @@ function openCart() {
     <h3>ตะกร้าของคุณ</h3>
     ${cart.map((l, i) => `
       <div class="line"><div class="info">${esc(l.name)}<small>${esc(l.optText)}</small>${baht(l.unit * l.qty)}</div>
-      <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join('')}
+      <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${l.qty}${uomOf(l.name) ? ' ' + uomOf(l.name) : ''}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join('')}
 
     ${who}
     ${shop.allowDelivery ? `
       <label class="f">รับอาหาร</label>
       <div class="seg">
         <label><input type="radio" name="mode" value="pickup" ${keep.delivery ? '' : 'checked'}>รับที่ร้าน</label>
-        <label><input type="radio" name="mode" value="delivery" ${keep.delivery ? 'checked' : ''}>จัดส่ง (+${baht(shop.deliveryFee)})</label>
+        <label><input type="radio" name="mode" value="delivery" ${keep.delivery ? 'checked' : ''}>จัดส่ง${zones.length ? '' : ' (' + feeText(shop.deliveryFee) + ')'}</label>
       </div>
+      ${shop.deliveryNotice ? `<div class="hint notice">🛵 ${esc(shop.deliveryNotice)}</div>` : ''}
+      ${zonePick}
       ${addrInput}` : ''}
+    ${condPick}
     <label class="f">หมายเหตุถึงร้าน (ถ้ามี)</label><input class="f" id="cNote" value="${esc(keep.note)}">
     ${shop.privacyNote ? `<div class="hint privacy">🔒 ${esc(shop.privacyNote)}</div>` : ''}
 
     <div class="sum">
       <div><span>ค่าอาหาร</span><span>${baht(foodTotal())}</span></div>
-      ${fee ? `<div><span>ค่าส่ง</span><span>${baht(fee)}</span></div>` : ''}
+      ${keep.delivery ? `<div><span>ค่าส่ง</span><span>${zones.length && !zone ? 'ร้านแจ้งภายหลัง' : fee ? baht(fee) : 'ฟรี'}</span></div>` : ''}
       <div class="total"><span>รวม</span><span>${baht(foodTotal() + fee)}</span></div>
       ${shop.uniqueSatang ? '<div class="hint">ยอดโอนจริงจะมีเศษสตางค์เพิ่มเล็กน้อย เพื่อให้ร้านตรวจยอดได้ง่าย</div>' : ''}
     </div>
@@ -313,7 +344,7 @@ function openCart() {
       openCart();
     }
   };
-  el.onchange = e => { if (e.target.name === 'mode') openCart(); };
+  el.onchange = e => { if (e.target.name === 'mode' || e.target.name === 'zone') openCart(); };
   $('#submitBtn').onclick = submitOrder;
   openSheet(el);
 }
@@ -328,6 +359,8 @@ async function submitOrder() {
     customer: {
       name: $('#cName')?.value ?? saved?.name ?? '', phone: $('#cPhone')?.value ?? saved?.phone ?? '',
       delivery, address: $('#cAddr')?.value ?? saved?.address ?? '', note: $('#cNote').value,
+      zone: $('#cZone')?.value || '',
+      condiments: [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value),
     },
   };
   btn.disabled = true; btn.textContent = 'กำลังส่งออเดอร์…'; $('#cartErr').textContent = '';
@@ -358,6 +391,7 @@ async function showDone(o) {
       <li>สแกน QR หรือกดค้างที่รูปเพื่อบันทึก แล้วโอนผ่านแอปธนาคาร</li>
       <li>โอนยอด <b>${baht(o.total)}</b> ให้ตรงทุกสตางค์</li>
       <li>ส่งรูป<b>สลิปโอนเงิน</b>ในแชท LINE ของร้าน</li>
+      ${o.zoneUnknown ? '<li>ร้านจะเช็คที่อยู่แล้ว<b>แจ้งค่าส่งในแชท</b> โอนค่าส่งเพิ่มภายหลัง</li>' : ''}
     </ol>
     <button class="btn" id="backChat">กลับไปที่แชท</button>
     <button class="btn ghost" id="seeOrders" style="margin-top:10px">ดูออเดอร์ของฉัน</button>`;
@@ -425,7 +459,7 @@ function openOrder(o) {
   el.innerHTML = `
     <button class="close" data-close>×</button>
     <h3>ออเดอร์ #${esc(o.no)}</h3>
-    <div class="hint">${esc(o.time)} · ${o.delivery ? 'จัดส่ง' : 'รับที่ร้าน'}</div>
+    <div class="hint">${esc(o.time)} · ${o.delivery ? 'จัดส่ง' + (o.zone ? ' (' + esc(o.zone) + ')' : '') : 'รับที่ร้าน'}</div>
     <div style="margin-top:8px"><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
     ${o.pay === 'cancel' ? '<div class="banner">ออเดอร์นี้ถูกยกเลิก หากมีข้อสงสัยพิมพ์สอบถามร้านในแชทได้เลย</div>' : `
       <ul class="tl">${steps.map(([t, time], i) => `<li class="${i <= idx ? 'on' : ''}">${t}${time ? `<small>${esc(time)}</small>` : ''}</li>`).join('')}</ul>`}
