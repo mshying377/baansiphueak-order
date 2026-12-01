@@ -273,10 +273,15 @@ function openCart() {
     phone: $('#cPhone')?.value ?? (saved?.phone || ''),
     address: $('#cAddr')?.value ?? (saved?.address || ''),
     note: $('#cNote')?.value ?? '',
-    delivery: shop.allowDelivery && (mode ? mode.value === 'delivery' : !!saved?.lastDelivery),
+    // วิธีรับ: pickup = รับที่ร้าน · dinein = ทานที่ร้าน · delivery = จัดส่ง (ค่าเริ่มต้น = ครั้งล่าสุดของลูกค้า)
+    mode: mode ? mode.value : (saved?.lastMode || (saved?.lastDelivery ? 'delivery' : 'pickup')),
     zone: $('#cZone')?.value ?? '',
     condiments: $('#cartSheet input[name="cond"]') ? [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value) : [],
   };
+  if (keep.mode === 'delivery' && !shop.allowDelivery || keep.mode === 'dinein' && !shop.allowDineIn) keep.mode = 'pickup';
+  keep.delivery = keep.mode === 'delivery';
+  const noteNeeded = (shop.noteRequiredModes || []).includes(keep.mode);
+  const notePlaceholder = { pickup: 'เช่น จะไปรับประมาณ 12:30', dinein: 'เช่น จะไปถึงร้านประมาณ 12:30 มา 2 คน', delivery: 'เช่น ส่งประมาณ 17:00' }[keep.mode];
   // ค่าส่ง: มีโซน → ตามโซนที่เลือก (ไม่เลือก = ร้านแจ้งค่าส่งเพิ่มทีหลัง) · ไม่มีโซน → ค่าส่งค่าเดียว
   const zones = shop.zones || [];
   const zone = zones.find(z => z.name === keep.zone);
@@ -311,17 +316,19 @@ function openCart() {
       <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${l.qty}${uomOf(l.name) ? ' ' + uomOf(l.name) : ''}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join('')}
 
     ${who}
-    ${shop.allowDelivery ? `
+    ${shop.allowDelivery || shop.allowDineIn ? `
       <label class="f">รับอาหาร</label>
       <div class="seg">
-        <label><input type="radio" name="mode" value="pickup" ${keep.delivery ? '' : 'checked'}>รับที่ร้าน</label>
-        <label><input type="radio" name="mode" value="delivery" ${keep.delivery ? 'checked' : ''}>จัดส่ง${zones.length ? '' : ' (' + feeText(shop.deliveryFee) + ')'}</label>
+        <label><input type="radio" name="mode" value="pickup" ${keep.mode === 'pickup' ? 'checked' : ''}>รับที่ร้าน</label>
+        ${shop.allowDineIn ? `<label><input type="radio" name="mode" value="dinein" ${keep.mode === 'dinein' ? 'checked' : ''}>ทานที่ร้าน</label>` : ''}
+        ${shop.allowDelivery ? `<label><input type="radio" name="mode" value="delivery" ${keep.delivery ? 'checked' : ''}>จัดส่ง${zones.length ? '' : ' (' + feeText(shop.deliveryFee) + ')'}</label>` : ''}
       </div>
-      ${shop.deliveryNotice ? `<div class="hint notice">🛵 ${esc(shop.deliveryNotice)}</div>` : ''}
+      ${keep.delivery && shop.deliveryNotice ? `<div class="hint notice">🛵 ${esc(shop.deliveryNotice)}</div>` : ''}
       ${zonePick}
       ${addrInput}` : ''}
     ${condPick}
-    <label class="f">หมายเหตุถึงร้าน (ถ้ามี)</label><input class="f" id="cNote" value="${esc(keep.note)}">
+    <label class="f" for="cNote">${noteNeeded ? 'หมายเหตุ / เวลา <b style="color:var(--danger)">*จำเป็น</b>' : 'หมายเหตุถึงร้าน (ถ้ามี)'}</label>
+    <input class="f" id="cNote" value="${esc(keep.note)}" placeholder="${esc(noteNeeded ? notePlaceholder : '')}">
     ${shop.privacyNote ? `<div class="hint privacy">🔒 ${esc(shop.privacyNote)}</div>` : ''}
 
     <div class="sum">
@@ -351,14 +358,20 @@ function openCart() {
 
 async function submitOrder() {
   const btn = $('#submitBtn');
-  const delivery = $('input[name="mode"]:checked')?.value === 'delivery';
+  const mode = $('input[name="mode"]:checked')?.value || 'pickup';
+  const delivery = mode === 'delivery';
+  if ((shop.noteRequiredModes || []).includes(mode) && !$('#cNote').value.trim()) {
+    $('#cartErr').textContent = 'กรุณากรอกหมายเหตุ บอกเวลาที่จะ' + (mode === 'dinein' ? 'มาทานที่ร้าน' : mode === 'pickup' ? 'มารับ' : 'ให้ส่ง');
+    $('#cNote').focus();
+    return;
+  }
   const body = {
     action: 'order',
     idToken: liff.getIDToken(),
     items: cart.map(l => ({ menuId: l.menuId, qty: l.qty, options: l.options })),
     customer: {
       name: $('#cName')?.value ?? saved?.name ?? '', phone: $('#cPhone')?.value ?? saved?.phone ?? '',
-      delivery, address: $('#cAddr')?.value ?? saved?.address ?? '', note: $('#cNote').value,
+      mode, delivery, address: $('#cAddr')?.value ?? saved?.address ?? '', note: $('#cNote').value,
       zone: $('#cZone')?.value || '',
       condiments: [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value),
     },
@@ -459,7 +472,7 @@ function openOrder(o) {
   el.innerHTML = `
     <button class="close" data-close>×</button>
     <h3>ออเดอร์ #${esc(o.no)}</h3>
-    <div class="hint">${esc(o.time)} · ${o.delivery ? 'จัดส่ง' + (o.zone ? ' (' + esc(o.zone) + ')' : '') : 'รับที่ร้าน'}</div>
+    <div class="hint">${esc(o.time)} · ${o.delivery ? 'จัดส่ง' + (o.zone ? ' (' + esc(o.zone) + ')' : '') : esc(o.modeLabel || 'รับที่ร้าน')}</div>
     <div style="margin-top:8px"><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
     ${o.pay === 'cancel' ? '<div class="banner">ออเดอร์นี้ถูกยกเลิก หากมีข้อสงสัยพิมพ์สอบถามร้านในแชทได้เลย</div>' : `
       <ul class="tl">${steps.map(([t, time], i) => `<li class="${i <= idx ? 'on' : ''}">${t}${time ? `<small>${esc(time)}</small>` : ''}</li>`).join('')}</ul>`}
