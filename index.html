@@ -149,6 +149,10 @@ async function main() {
     const q = new URLSearchParams(location.search);
     const state = new URLSearchParams((q.get('liff.state') || '').replace(/^[^?]*\?/, ''));
     if (q.get('view') === 'orders' || state.get('view') === 'orders') openOrders();
+    // เปิดจากปุ่ม "สั่งเมนูนี้" ในการ์ดเมนูในแชท (liff.line.me/<id>?item=M01)
+    const itemId = q.get('item') || state.get('item');
+    const item = itemId && shop.open && shop.items.find(i => i.id === itemId);
+    if (item) openItem(item);
   } catch (e) {
     $('#menu').innerHTML = '<div class="banner">โหลดเมนูไม่สำเร็จ: ' + esc(e.message) + '</div>';
   }
@@ -167,7 +171,12 @@ function renderMenu() {
   document.title = shop.shopName;
   if (!shop.open) { $('#closed').hidden = false; $('#closed').textContent = shop.closedMessage; }
 
-  const cats = [...new Set(shop.items.map(i => i.category))];
+  // หมวด "เมนูแนะนำ" ขึ้นก่อน (เมนูที่ร้านติ๊ก "แนะนำ" ในแท็บ Menu) แล้วตามด้วยหมวดปกติ
+  const sections = [];
+  const rec = shop.items.filter(i => i.recommended);
+  if (rec.length) sections.push({ title: '⭐ เมนูแนะนำ', items: rec });
+  [...new Set(shop.items.map(i => i.category))].forEach(c => sections.push({ title: c, items: shop.items.filter(i => i.category === c) }));
+  const cats = sections.map(s => s.title);
   $('#cats').innerHTML = cats.map((c, i) => `<button data-i="${i}">${esc(c)}</button>`).join('');
   $('#cats').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -175,9 +184,9 @@ function renderMenu() {
     [...$('#cats').children].forEach(x => x.classList.toggle('on', x === b));
   };
 
-  $('#menu').innerHTML = cats.map((c, ci) => `
-    <h2 id="cat${ci}">${esc(c)}</h2>
-    ${shop.items.filter(i => i.category === c).map(i => {
+  $('#menu').innerHTML = sections.map((s, ci) => `
+    <h2 id="cat${ci}">${esc(s.title)}</h2>
+    ${s.items.map(i => {
       const n = cart.filter(l => l.menuId === i.id).reduce((s, l) => s + l.qty, 0);
       return `<button class="item" data-id="${esc(i.id)}" ${shop.open ? '' : 'disabled'}>
         ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy">` : '<div class="ph">🍽</div>'}
