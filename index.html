@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>สั่งอาหาร</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root {
+    --green: #06C755; --green-dark: #05a647; --ink: #1d1d1f; --muted: #6e6e73;
+    --line: #e5e5ea; --bg: #f5f5f7; --card: #fff; --danger: #d93025;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Noto Sans Thai', system-ui, sans-serif; background: var(--bg); color: var(--ink);
+         padding-bottom: 96px; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; cursor: pointer; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; padding: 14px 16px 6px; font-size: 20px; }
+  #cats { display: flex; gap: 8px; overflow-x: auto; padding: 6px 16px 12px; scrollbar-width: none; }
+  #cats button { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; font-size: 14px; }
+  #cats button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .banner { margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: #fff4e5; color: #8a4b00; font-size: 14px; }
+  main { padding: 4px 16px; }
+  h2 { font-size: 16px; margin: 20px 0 8px; scroll-margin-top: 110px; }
+  .item { display: flex; gap: 12px; background: var(--card); border-radius: 14px; padding: 12px; margin-bottom: 10px; width: 100%; text-align: left; border: 0; }
+  .item img, .item .ph { width: 76px; height: 76px; border-radius: 10px; object-fit: cover; flex: none; background: #eef7f0; display: grid; place-items: center; font-size: 30px; }
+  .item .t { font-weight: 600; }
+  .item .d { color: var(--muted); font-size: 13px; margin: 2px 0 6px; }
+  .item .p { color: var(--green-dark); font-weight: 700; }
+  .item .in-cart { margin-left: 6px; font-size: 12px; background: var(--green); color: #fff; border-radius: 999px; padding: 1px 8px; }
+  .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 600; background: var(--green); color: #fff; }
+  .btn:disabled { background: #b8b8bd; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  #cartBar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); z-index: 6; }
+  #cartBar .btn { display: flex; justify-content: space-between; }
+  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow-y: auto; background: var(--card); z-index: 11;
+           border-radius: 18px 18px 0 0; padding: 18px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .sheet h3 { margin: 0 0 4px; font-size: 18px; }
+  .sheet .close { position: absolute; right: 10px; top: 10px; border: 0; background: var(--bg); width: 32px; height: 32px; border-radius: 50%; font-size: 18px; }
+  .grp { margin: 16px 0 6px; font-weight: 600; font-size: 15px; }
+  .grp small { color: var(--muted); font-weight: 400; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  .opt span { flex: 1; }
+  .opt em { font-style: normal; color: var(--muted); font-size: 14px; }
+  .opt input { width: 20px; height: 20px; accent-color: var(--green); }
+  .qty { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 18px 0; }
+  .qty button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); font-size: 20px; }
+  .qty b { min-width: 24px; text-align: center; font-size: 18px; }
+  .line { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .line .info { flex: 1; font-size: 15px; }
+  .line .info small { display: block; color: var(--muted); }
+  .line .qty { margin: 0; gap: 10px; }
+  .line .qty button { width: 30px; height: 30px; font-size: 16px; }
+  label.f { display: block; font-size: 14px; color: var(--muted); margin: 14px 0 4px; }
+  input.f, textarea.f { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 16px; }
+  .seg { display: flex; gap: 8px; }
+  .seg label { flex: 1; border: 1px solid var(--line); border-radius: 10px; padding: 10px; text-align: center; font-size: 15px; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { border-color: var(--green); background: #eafaf0; font-weight: 600; }
+  .sum { margin: 16px 0; font-size: 15px; }
+  .sum div { display: flex; justify-content: space-between; padding: 3px 0; }
+  .sum .total { font-size: 18px; font-weight: 700; border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .err { color: var(--danger); font-size: 14px; margin: 8px 0; min-height: 1em; }
+  #done { padding: 24px 16px; text-align: center; }
+  #done img { width: 260px; max-width: 80vw; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+  #done .amt { font-size: 30px; font-weight: 700; color: var(--green-dark); margin: 6px 0; }
+  #done ol { text-align: left; max-width: 360px; margin: 16px auto; padding-left: 20px; line-height: 1.8; }
+  .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header><h1 id="shopName">กำลังโหลดเมนู…</h1><nav id="cats"></nav></header>
+  <div id="closed" class="banner" hidden></div>
+  <main id="menu"><div class="loading">กำลังโหลด…</div></main>
+  <div id="cartBar" hidden>
+    <button class="btn" id="openCart"><span>ดูตะกร้า (<span id="cartCount">0</span>)</span><span id="cartTotal"></span></button>
+  </div>
+</div>
+
+<div id="overlay" hidden></div>
+<section id="itemSheet" class="sheet" hidden></section>
+<section id="cartSheet" class="sheet" hidden></section>
+<section id="done" hidden></section>
+
+<script>
+// ===== ตั้งค่า: แก้ 2 บรรทัดนี้ =====
+const LIFF_ID = 'ใส่ LIFF ID';
+const API_URL = 'https://script.google.com/macros/s/AKfycbytli19qHf76Inkxer2ZnNAd0MUNqNQLkisNxF55F6p8_myaHYPvbMtvwP-2XLx4ASoGw/exec';
+// =================================
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const baht = n => '฿' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+
+let shop = null;      // ข้อมูลจาก API
+let profile = null;
+let cart = [];        // [{key, menuId, name, optText, options, unit, qty}]
+
+async function main() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    profile = await liff.getProfile().catch(() => null);
+    const res = await fetch(API_URL + '?action=menu');
+    shop = await res.json();
+    renderMenu();
+  } catch (e) {
+    $('#menu').innerHTML = '<div class="banner">โหลดเมนูไม่สำเร็จ: ' + esc(e.message) + '</div>';
+  }
+}
+
+function renderMenu() {
+  $('#shopName').textContent = shop.shopName;
+  document.title = shop.shopName;
+  if (!shop.open) { $('#closed').hidden = false; $('#closed').textContent = shop.closedMessage; }
+
+  const cats = [...new Set(shop.items.map(i => i.category))];
+  $('#cats').innerHTML = cats.map((c, i) => `<button data-i="${i}">${esc(c)}</button>`).join('');
+  $('#cats').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.getElementById('cat' + b.dataset.i).scrollIntoView({ behavior: 'smooth' });
+    [...$('#cats').children].forEach(x => x.classList.toggle('on', x === b));
+  };
+
+  $('#menu').innerHTML = cats.map((c, ci) => `
+    <h2 id="cat${ci}">${esc(c)}</h2>
+    ${shop.items.filter(i => i.category === c).map(i => {
+      const n = cart.filter(l => l.menuId === i.id).reduce((s, l) => s + l.qty, 0);
+      return `<button class="item" data-id="${esc(i.id)}" ${shop.open ? '' : 'disabled'}>
+        ${i.image ? `<img src="${esc(i.image)}" alt="" loading="lazy">` : '<div class="ph">🍽</div>'}
+        <div><div class="t">${esc(i.name)}${n ? `<span class="in-cart">${n}</span>` : ''}</div>
+        <div class="d">${esc(i.desc)}</div><div class="p">${baht(i.price)}</div></div>
+      </button>`;
+    }).join('')}`).join('') || '<div class="banner">ยังไม่มีเมนูที่เปิดขาย</div>';
+
+  $('#menu').onclick = e => {
+    const b = e.target.closest('.item'); if (b) openItem(shop.items.find(i => i.id === b.dataset.id));
+  };
+  renderCartBar();
+}
+
+// ===== เลือกเมนู + ตัวเลือก =====
+function openItem(item) {
+  let qty = 1;
+  const el = $('#itemSheet');
+  el.innerHTML = `
+    <button class="close" data-close>×</button>
+    <h3>${esc(item.name)}</h3><div class="hint">${esc(item.desc)}</div>
+    ${item.options.map((g, gi) => `
+      <div class="grp">${esc(g.group)} <small>${g.required ? '(เลือก 1)' : '(ไม่บังคับ)'}</small></div>
+      ${g.choices.map(c => `
+        <label class="opt"><input type="${g.required ? 'radio' : 'checkbox'}" name="g${gi}" value="${esc(c.name)}" data-price="${c.price}">
+        <span>${esc(c.name)}</span><em>${c.price ? '+' + baht(c.price) : ''}</em></label>`).join('')}`).join('')}
+    <div class="qty"><button data-q="-1">−</button><b id="q">1</b><button data-q="1">+</button></div>
+    <div class="err" id="itemErr"></div>
+    <button class="btn" id="addBtn"></button>`;
+
+  const calc = () => item.price + [...el.querySelectorAll('input:checked')].reduce((s, x) => s + Number(x.dataset.price), 0);
+  const refresh = () => { $('#q').textContent = qty; $('#addBtn').textContent = 'ใส่ตะกร้า · ' + baht(calc() * qty); };
+  el.oninput = refresh;
+  el.onclick = e => {
+    if (e.target.dataset.q) { qty = Math.min(50, Math.max(1, qty + Number(e.target.dataset.q))); refresh(); }
+    if (e.target.hasAttribute('data-close')) closeSheets();
+  };
+  $('#addBtn').onclick = () => {
+    const options = {}; const names = [];
+    for (const [gi, g] of item.options.entries()) {
+      const picked = [...el.querySelectorAll(`input[name="g${gi}"]:checked`)].map(x => x.value);
+      if (g.required && picked.length !== 1) { $('#itemErr').textContent = 'กรุณาเลือก ' + g.group; return; }
+      if (picked.length) options[g.group] = picked;
+      names.push(...picked);
+    }
+    const key = item.id + '|' + JSON.stringify(options);
+    const same = cart.find(l => l.key === key);
+    if (same) same.qty = Math.min(50, same.qty + qty);
+    else cart.push({ key, menuId: item.id, name: item.name, optText: names.join(', '), options, unit: calc(), qty });
+    closeSheets(); renderMenu();
+  };
+  refresh(); openSheet(el);
+}
+
+// ===== ตะกร้า + ข้อมูลผู้รับ =====
+const foodTotal = () => cart.reduce((s, l) => s + l.unit * l.qty, 0);
+
+function renderCartBar() {
+  const n = cart.reduce((s, l) => s + l.qty, 0);
+  $('#cartBar').hidden = !n;
+  $('#cartCount').textContent = n;
+  $('#cartTotal').textContent = baht(foodTotal());
+}
+$('#openCart').onclick = () => openCart();
+
+function openCart() {
+  const el = $('#cartSheet');
+  const keep = {
+    name: $('#cName')?.value ?? (profile?.displayName || ''),
+    phone: $('#cPhone')?.value ?? '', address: $('#cAddr')?.value ?? '', note: $('#cNote')?.value ?? '',
+    delivery: $('input[name="mode"]:checked')?.value === 'delivery',
+  };
+  const fee = keep.delivery ? shop.deliveryFee : 0;
+  el.innerHTML = `
+    <button class="close" data-close>×</button>
+    <h3>ตะกร้าของคุณ</h3>
+    ${cart.map((l, i) => `
+      <div class="line"><div class="info">${esc(l.name)}<small>${esc(l.optText)}</small>${baht(l.unit * l.qty)}</div>
+      <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join('')}
+
+    <label class="f">ชื่อผู้รับ</label><input class="f" id="cName" value="${esc(keep.name)}">
+    <label class="f">เบอร์โทร</label><input class="f" id="cPhone" type="tel" inputmode="tel" value="${esc(keep.phone)}">
+    ${shop.allowDelivery ? `
+      <label class="f">รับอาหาร</label>
+      <div class="seg">
+        <label><input type="radio" name="mode" value="pickup" ${keep.delivery ? '' : 'checked'}>รับที่ร้าน</label>
+        <label><input type="radio" name="mode" value="delivery" ${keep.delivery ? 'checked' : ''}>จัดส่ง (+${baht(shop.deliveryFee)})</label>
+      </div>
+      <div ${keep.delivery ? '' : 'hidden'}><label class="f">ที่อยู่จัดส่ง</label><textarea class="f" id="cAddr" rows="3">${esc(keep.address)}</textarea></div>` : ''}
+    <label class="f">หมายเหตุถึงร้าน (ถ้ามี)</label><input class="f" id="cNote" value="${esc(keep.note)}">
+
+    <div class="sum">
+      <div><span>ค่าอาหาร</span><span>${baht(foodTotal())}</span></div>
+      ${fee ? `<div><span>ค่าส่ง</span><span>${baht(fee)}</span></div>` : ''}
+      <div class="total"><span>รวม</span><span>${baht(foodTotal() + fee)}</span></div>
+      ${shop.uniqueSatang ? '<div class="hint">ยอดโอนจริงจะมีเศษสตางค์เพิ่มเล็กน้อย เพื่อให้ร้านตรวจยอดได้ง่าย</div>' : ''}
+    </div>
+    <div class="err" id="cartErr"></div>
+    <button class="btn" id="submitBtn">ยืนยันสั่งอาหาร</button>`;
+
+  el.onclick = e => {
+    if (e.target.hasAttribute('data-close')) return closeSheets();
+    const i = e.target.dataset.i;
+    if (i !== undefined) {
+      cart[i].qty += Number(e.target.dataset.d);
+      if (cart[i].qty < 1) cart.splice(i, 1);
+      renderMenu();
+      if (!cart.length) return closeSheets();
+      openCart();
+    }
+  };
+  el.onchange = e => { if (e.target.name === 'mode') openCart(); };
+  $('#submitBtn').onclick = submitOrder;
+  openSheet(el);
+}
+
+async function submitOrder() {
+  const btn = $('#submitBtn');
+  const delivery = $('input[name="mode"]:checked')?.value === 'delivery';
+  const body = {
+    action: 'order',
+    idToken: liff.getIDToken(),
+    items: cart.map(l => ({ menuId: l.menuId, qty: l.qty, options: l.options })),
+    customer: { name: $('#cName').value, phone: $('#cPhone').value, delivery, address: $('#cAddr')?.value || '', note: $('#cNote').value },
+  };
+  btn.disabled = true; btn.textContent = 'กำลังส่งออเดอร์…'; $('#cartErr').textContent = '';
+  try {
+    // ไม่ใส่ Content-Type เพื่อให้เป็น simple request (Apps Script ไม่รองรับ CORS preflight)
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    showDone(data);
+  } catch (e) {
+    $('#cartErr').textContent = e.message || 'ส่งออเดอร์ไม่สำเร็จ';
+    btn.disabled = false; btn.textContent = 'ยืนยันสั่งอาหาร';
+  }
+}
+
+async function showDone(o) {
+  cart = [];
+  closeSheets();
+  $('#app').hidden = true;
+  const el = $('#done');
+  el.hidden = false;
+  el.innerHTML = `
+    <h3>สั่งสำเร็จ · ออเดอร์ #${esc(o.orderNo)}</h3>
+    <div class="hint">ยอดที่ต้องโอน</div>
+    <div class="amt">${baht(o.total)}</div>
+    <img src="${esc(o.qrUrl)}" alt="PromptPay QR">
+    <ol>
+      <li>สแกน QR หรือกดค้างที่รูปเพื่อบันทึก แล้วโอนผ่านแอปธนาคาร</li>
+      <li>โอนยอด <b>${baht(o.total)}</b> ให้ตรงทุกสตางค์</li>
+      <li>ส่งรูป<b>สลิปโอนเงิน</b>ในแชท LINE ของร้าน</li>
+    </ol>
+    <button class="btn" id="backChat">กลับไปที่แชท</button>`;
+
+  // ส่งข้อความในนามลูกค้า → บอทตอบสรุปออเดอร์ + QR ในแชท (ใช้ reply ไม่เสียโควตา push)
+  // (ทำได้เฉพาะเมื่อเปิดจากในแชทของร้าน ถ้าไม่ได้ ลูกค้ายังเห็น QR ในหน้านี้อยู่ดี)
+  if (liff.isInClient()) {
+    await liff.sendMessages([{ type: 'text', text: 'ยืนยันออเดอร์ #' + o.orderNo }]).catch(() => {});
+  }
+  $('#backChat').onclick = () => liff.isInClient() ? liff.closeWindow() : location.reload();
+}
+
+// ===== sheet helpers =====
+function openSheet(el) { $('#overlay').hidden = false; el.hidden = false; }
+function closeSheets() { $('#overlay').hidden = true; $('#itemSheet').hidden = true; $('#cartSheet').hidden = true; }
+$('#overlay').onclick = closeSheets;
+
+main();
+</script>
+</body>
+</html>
