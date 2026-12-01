@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6B3F22">
+<meta name="robots" content="noindex">
+<title>หลังร้าน · บ้านสีเผือก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  :root {
+    --brown: #6B3F22; --brown-dark: #4A2A15; --cream: #FFF8EE; --bg: #FBF8F3; --ink: #2B211A; --muted: #6E6259;
+    --line: #E6DED4; --soft: #F1ECE5; --green: #2E7D32; --green-bg: #E8F5E9; --blue: #0B4A8F; --blue-bg: #DCEBFF;
+    --orange: #8A4B00; --orange-bg: #FFE7CC; --red: #A12B2B; --red-bg: #FDECEC; --grey-bg: #ECEAE7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Sarabun', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .hidden { display: none !important; }
+
+  header.top { position: sticky; top: 0; z-index: 10; background: var(--brown); color: var(--cream); padding: 14px 16px 12px; display: grid; gap: 10px; }
+  .top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .top-row small { display: block; font-size: 13px; opacity: .85; }
+  .top-row h1 { margin: 0; font-size: 22px; line-height: 1.2; }
+  .shop-badge { flex: none; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; background: var(--green); color: #fff; }
+  .shop-badge.closed { background: #8E2424; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #C9A88C; background: transparent; color: var(--cream); font-weight: 600; font-size: 14px; }
+  .chip.on { background: var(--cream); color: var(--brown); border-color: var(--cream); }
+  .chip b { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #C62828; color: #fff; font-size: 12px; line-height: 20px; }
+  .chip.zero b { display: none; }
+
+  main { padding: 12px 16px; display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(43,33,26,.12); }
+  .ocard { padding: 14px; display: grid; gap: 8px; }
+  .ocard .r1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ocard .no { font-weight: 700; font-size: 17px; }
+  .ocard .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); align-items: center; }
+  .tag { background: var(--soft); color: var(--ink); padding: 2px 8px; border-radius: 6px; }
+  .ocard .what { font-size: 15px; line-height: 1.5; }
+  .ocard .note { background: #FFF6E0; border-radius: 10px; padding: 6px 10px; font-size: 14px; }
+  .ocard .r3 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .amt { font-size: 20px; font-weight: 700; }
+  .ocard.new { outline: 3px solid #F9A825; }
+  .open-detail { all: unset; display: grid; gap: 8px; cursor: pointer; }
+  .open-detail:focus-visible { outline: 2px solid var(--brown); border-radius: 8px; }
+
+  .st { font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .st-wp { background: var(--grey-bg); color: #4D4640; }
+  .st-wc { background: var(--orange-bg); color: var(--orange); }
+  .st-pd, .st-ck { background: var(--blue-bg); color: var(--blue); }
+  .st-rd { background: var(--green-bg); color: #1B5E20; }
+  .st-dn { background: var(--soft); color: var(--muted); }
+  .st-cn { background: var(--red-bg); color: var(--red); }
+
+  .btn { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-brown { background: var(--brown); color: var(--cream); }
+  .btn-ghost { background: #fff; border: 1px solid #C9A88C; color: var(--ink); }
+  .btn-danger { background: #fff; border: 1px solid #D7B5B5; color: var(--red); }
+  .btn:disabled { opacity: .5; }
+  .btn-big { min-height: 52px; font-size: 17px; border-radius: 14px; width: 100%; }
+
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
+  nav.tabs button { min-height: 52px; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 13px; color: var(--muted); position: relative; }
+  nav.tabs button.on { color: var(--brown); font-weight: 700; }
+  nav.tabs .dot { position: absolute; top: 6px; left: 50%; margin-left: 8px; min-width: 18px; height: 18px; border-radius: 999px; background: #C62828; color: #fff; font-size: 11px; line-height: 18px; padding: 0 5px; }
+
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+  .banner { border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 14px; }
+  .banner.sound { background: #FFF3CD; color: #5C4300; }
+  .banner.closed { background: var(--red-bg); color: var(--red); }
+
+  /* detail */
+  .sheet { position: fixed; inset: 0; z-index: 20; background: var(--bg); overflow-y: auto; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .sheet-head { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--line); padding: 8px; display: flex; align-items: center; gap: 4px; }
+  .icon-btn { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; border-radius: 10px; }
+  .sheet-head .t { flex: 1; display: grid; }
+  .sheet-head .t b { font-size: 18px; }
+  .sheet-head .t span { font-size: 13px; color: var(--muted); }
+  .sheet-body { padding: 14px 16px; display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
+  .slip { padding: 12px; display: flex; gap: 12px; }
+  .slip-img { width: 118px; height: 170px; flex: none; border-radius: 10px; background: #EDE6DC; border: 1px dashed #B9A796; display: grid; place-items: center; text-align: center; font-size: 13px; color: var(--muted); padding: 6px; overflow: hidden; }
+  .slip-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+  .slip-img button { all: unset; width: 100%; height: 100%; cursor: zoom-in; }
+  .slip .info { display: grid; gap: 4px; align-content: center; font-size: 14px; color: var(--muted); }
+  .slip .info strong { font-size: 30px; color: var(--ink); line-height: 1.1; }
+  .items { padding: 14px; display: grid; gap: 8px; }
+  .items .ln { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; }
+  .items .ln small { display: block; color: var(--muted); font-size: 13px; }
+  .items .sum { border-top: 1px solid #EFE8DF; padding-top: 8px; font-weight: 700; }
+  .notebox { background: #FFF6E0; border-radius: 16px; padding: 14px; display: grid; gap: 4px; }
+  .notebox .h { font-size: 13px; font-weight: 700; color: var(--orange); }
+  .notebox .b { font-size: 17px; font-weight: 600; white-space: pre-wrap; }
+  .cust { padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .cust .n { font-weight: 600; }
+  .cust .p { font-size: 14px; color: var(--muted); }
+  .sheet-foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; background: #fff; border-top: 1px solid var(--line); padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .sheet-foot.one { grid-template-columns: 1fr; }
+  .linkbtn { border: 0; background: none; color: var(--red); text-decoration: underline; font-size: 14px; padding: 10px; justify-self: center; min-height: 44px; }
+  .zoom { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.9); display: grid; place-items: center; padding: 12px; }
+  .zoom img { max-width: 100%; max-height: 100%; }
+  .zoom button { position: absolute; top: 12px; right: 12px; background: #fff; }
+
+  /* menu */
+  .search { display: grid; gap: 4px; font-size: 13px; }
+  .search input { min-height: 44px; border-radius: 12px; border: 0; padding: 0 12px; font-size: 16px; color: var(--ink); }
+  .mitem { display: flex; flex-direction: column; }
+  .mrow { padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .mthumb { width: 48px; height: 48px; border-radius: 10px; background: #EDE6DC; flex: none; object-fit: cover; }
+  .mtxt { flex: 1; min-width: 0; display: grid; }
+  .mtxt b { font-weight: 600; font-size: 16px; }
+  .mtxt span { font-size: 13px; color: var(--muted); }
+  .mitem.off { background: #F3EFEA; box-shadow: none; }
+  .mitem.off .mtxt b { color: var(--muted); }
+  .mitem.off .mtxt span.offlbl { color: var(--red); font-weight: 600; }
+  .opts { border-top: 1px solid #EFE8DF; padding: 10px 14px 12px 74px; display: grid; gap: 8px; }
+  .opts .g { font-size: 13px; color: var(--muted); }
+  .opts .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .opt { min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--green); background: var(--green-bg); color: #1B5E20; font-weight: 600; font-size: 14px; }
+  .opt.off { border: 1px dashed #B9A796; background: #fff; color: #8A7D72; text-decoration: line-through; }
+  .sw { width: 58px; height: 34px; border-radius: 999px; border: 0; background: #B9A796; position: relative; padding: 0; flex: none; transition: background .15s; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .sw[aria-pressed="true"] { background: var(--green); }
+  .sw[aria-pressed="true"]::after { left: 27px; }
+  .sw:disabled { opacity: .5; }
+
+  /* shop */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { background: rgba(255,248,238,.12); border-radius: 12px; padding: 10px; display: grid; }
+  .stat span { font-size: 12px; opacity: .85; }
+  .stat b { font-size: 22px; }
+  .setrow { padding: 12px 14px; display: flex; align-items: center; gap: 12px; }
+  .setrow + .setrow { border-top: 1px solid #EFE8DF; }
+  .setrow .tx { flex: 1; display: grid; }
+  .setrow .tx b { font-size: 16px; }
+  .setrow .tx span { font-size: 13px; color: var(--muted); }
+  .form { padding: 14px; display: grid; gap: 10px; }
+  .form label { display: grid; gap: 6px; font-weight: 700; font-size: 15px; }
+  .form textarea, .form input { border-radius: 12px; border: 1px solid #D9CDBF; padding: 10px; font-size: 16px; font-weight: 400; background: #fff; }
+  .form textarea { resize: vertical; min-height: 64px; }
+  .hint { font-size: 13px; color: var(--muted); }
+
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 50; background: var(--ink); color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; text-align: center; }
+  .center { min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center; }
+  .center .box { display: grid; gap: 12px; max-width: 360px; }
+  .center h2 { margin: 0; }
+  .spin { width: 32px; height: 32px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--brown); animation: sp 1s linear infinite; justify-self: center; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="gate" class="center"><div class="box"><div class="spin" aria-hidden="true"></div><p id="gateMsg">กำลังเข้าสู่ระบบ…</p></div></div>
+
+<div id="app" class="hidden">
+  <header class="top">
+    <div class="top-row">
+      <div><small id="hello">บ้านสีเผือก · หลังร้าน</small><h1 id="title">ออเดอร์วันนี้</h1></div>
+      <span id="shopBadge" class="shop-badge">…</span>
+    </div>
+    <div id="chips" class="chips" role="tablist" aria-label="กรองออเดอร์"></div>
+    <div id="statsBar" class="stats hidden"></div>
+    <label id="searchBox" class="search hidden"><span>ค้นหาเมนู</span><input id="q" type="search" placeholder="เช่น กะเพรา" autocomplete="off"></label>
+  </header>
+
+  <main id="view"></main>
+
+  <nav class="tabs" aria-label="เมนูหลัก">
+    <button data-tab="orders" class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01"/></svg>ออเดอร์<span id="navDot" class="dot hidden"></span></button>
+    <button data-tab="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>เมนู</button>
+    <button data-tab="shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M10 20v-5h4v5"/></svg>ร้าน</button>
+  </nav>
+</div>
+
+<div id="detail" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="dTitle"></div>
+<div id="zoom" class="zoom hidden"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+const LIFF_ID = '2012891211-4Wt0T309';
+const API_URL = 'https://script.google.com/macros/s/AKfycbytli19qHf76Inkxer2ZnNAd0MUNqNQLkisNxF55F6p8_myaHYPvbMtvwP-2XLx4ASoGw/exec';
+const POLL_MS = 20000;
+const S = { WP: 'รอชำระ', WC: 'รอตรวจสลิป', PD: 'ชำระแล้ว', CK: 'กำลังทำ', RD: 'พร้อมรับ/กำลังส่ง', DN: 'เสร็จสิ้น', CN: 'ยกเลิก' };
+const ST_CLASS = { [S.WP]: 'st-wp', [S.WC]: 'st-wc', [S.PD]: 'st-pd', [S.CK]: 'st-ck', [S.RD]: 'st-rd', [S.DN]: 'st-dn', [S.CN]: 'st-cn' };
+const FILTERS = [
+  { id: 'check', label: 'รอตรวจสลิป', test: o => o.status === S.WC },
+  { id: 'cook', label: 'ต้องทำ', test: o => o.status === S.PD || o.status === S.CK },
+  { id: 'ready', label: 'พร้อม', test: o => o.status === S.RD },
+  { id: 'wait', label: 'รอโอน', test: o => o.status === S.WP },
+  { id: 'all', label: 'ทั้งหมด', test: () => true },
+];
+
+const st = {
+  session: null, name: '', tab: 'orders', filter: 'all',
+  orders: [], shop: null, menu: null, known: null, waitSeen: null, fresh: new Set(),
+  busy: false, audio: null, soundOn: false, wake: null, openNo: null,
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const baht = n => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), ms || 2500);
+}
+
+async function api(action, extra) {
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action, session: st.session }, extra || {})) });
+  const data = await res.json();
+  if (data.auth) { await relogin(); return api(action, extra); }
+  return data;
+}
+
+// ---------------- login ----------------
+function gate(html) { $('gateMsg').innerHTML = html; $('gate').classList.remove('hidden'); $('app').classList.add('hidden'); }
+
+async function login() {
+  const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'staff_login', idToken: liff.getIDToken() }) });
+  const data = await res.json();
+  if (data.ok) { st.session = data.session; st.name = data.name; store.set('staff_session', data.session); return true; }
+  if (data.pending) {
+    document.querySelector('#gate .spin').classList.add('hidden');
+    gate('<h2>รอเจ้าของร้านอนุญาต</h2><p>ส่งคำขอของ <b>' + esc(data.name) + '</b> แล้ว<br>ให้เจ้าของร้านเปิด Google Sheet แท็บ <b>Staff</b> แล้วติ๊กช่อง <b>อนุญาต</b> ที่ชื่อนี้</p><button class="btn btn-brown btn-big" onclick="location.reload()">ติ๊กแล้ว ลองใหม่</button>');
+    return false;
+  }
+  if (data.auth) { liff.logout(); liff.login({ redirectUri: location.href }); return false; }
+  throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
+}
+
+let relogging = null;
+function relogin() {
+  st.session = null; store.set('staff_session', null);
+  relogging = relogging || login().then(ok => { relogging = null; if (!ok) throw new Error('stop'); });
+  return relogging;
+}
+
+async function boot() {
+  try {
+    await liff.init({ liffId: LIFF_ID });
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    st.session = store.get('staff_session');
+    if (!st.session && !(await login())) return;
+    $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
+    await loadOrders(true);
+    show('orders');
+    setInterval(() => loadOrders(false), POLL_MS);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadOrders(false); keepAwake(); } });
+  } catch (err) {
+    if (String(err && err.message) === 'stop') return;
+    document.querySelector('#gate .spin').classList.add('hidden');
+    gate('<h2>เปิดหลังร้านไม่สำเร็จ</h2><p>' + esc(err.message || err) + '</p><button class="btn btn-brown btn-big" onclick="location.reload()">ลองใหม่</button>');
+  }
+}
+
+// ---------------- sound + screen ----------------
+function enableSound() {
+  try {
+    st.audio = st.audio || new (window.AudioContext || window.webkitAudioContext)();
+    st.audio.resume(); st.soundOn = true; beep(1);
+  } catch (e) { st.soundOn = false; }
+  keepAwake(); render();
+}
+function beep(times) {
+  if (!st.audio || !st.soundOn) return;
+  const ctx = st.audio; let t = ctx.currentTime;
+  for (let i = 0; i < (times || 3); i++) {
+    [880, 1175].forEach((f, j) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+      const s = t + j * 0.18; g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.5, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.16);
+      o.start(s); o.stop(s + 0.17);
+    });
+    t += 0.6;
+  }
+}
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !document.hidden && !st.wake) { st.wake = await navigator.wakeLock.request('screen'); st.wake.addEventListener('release', () => { st.wake = null; }); } } catch (e) {}
+}
+function alertNew(n, what) {
+  beep(3);
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) {}
+  toast('🔔 ' + what + ' ' + n + ' รายการ', 5000);
+}
+
+// ---------------- data ----------------
+async function loadOrders(first) {
+  if (st.busy && !first) return;
+  try {
+    const d = await api('staff_orders');
+    if (!d.ok) { if (first) throw new Error(d.error); return; }
+    const nos = new Set(d.orders.map(o => o.no));
+    const waiting = new Set(d.orders.filter(o => o.status === S.WC).map(o => o.no));
+    if (st.known) {
+      const newOrders = d.orders.filter(o => !st.known.has(o.no));
+      const newSlips = d.orders.filter(o => o.status === S.WC && !st.waitSeen.has(o.no) && st.known.has(o.no));
+      newOrders.concat(newSlips).forEach(o => st.fresh.add(o.no));
+      if (newOrders.length) alertNew(newOrders.length, 'ออเดอร์ใหม่');
+      else if (newSlips.length) alertNew(newSlips.length, 'สลิปใหม่');
+    }
+    st.known = nos; st.waitSeen = waiting;
+    st.orders = d.orders; st.shop = d.shop; st.name = d.me || st.name;
+    // หน้าร้านมีช่องพิมพ์ — อย่าวาดทับระหว่างพิมพ์ อัปเดตแค่ตัวเลขด้านบน
+    if (st.tab === 'shop' && !first) { renderStats(); badgeOnly(); } else render();
+    if (st.openNo) renderDetail(false);
+  } catch (err) {
+    if (first) throw err;
+  }
+}
+
+// ---------------- render ----------------
+function show(tab) {
+  st.tab = tab;
+  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (tab === 'menu' && !st.menu) loadMenu();
+  render(); window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+
+function render() {
+  const shop = st.shop;
+  const badge = $('shopBadge');
+  if (shop) { badge.textContent = shop.open ? 'ร้านเปิดอยู่' : 'ร้านปิดอยู่'; badge.classList.toggle('closed', !shop.open); }
+  $('hello').textContent = 'บ้านสีเผือก · ' + (st.name || 'หลังร้าน');
+  $('title').textContent = { orders: 'ออเดอร์วันนี้', menu: 'เมนู', shop: 'ร้าน' }[st.tab];
+  $('chips').classList.toggle('hidden', st.tab !== 'orders');
+  $('statsBar').classList.toggle('hidden', st.tab !== 'shop');
+  $('searchBox').classList.toggle('hidden', st.tab !== 'menu');
+  const todo = st.orders.filter(o => o.status === S.WC || o.status === S.PD).length;
+  $('navDot').textContent = todo; $('navDot').classList.toggle('hidden', !todo);
+  document.title = (todo ? '(' + todo + ') ' : '') + 'หลังร้าน · บ้านสีเผือก';
+  if (st.tab === 'orders') renderOrders();
+  if (st.tab === 'menu') renderMenu();
+  if (st.tab === 'shop') renderShop();
+}
+
+function badgeOnly() {
+  const shop = st.shop, badge = $('shopBadge');
+  if (shop) { badge.textContent = shop.open ? 'ร้านเปิดอยู่' : 'ร้านปิดอยู่'; badge.classList.toggle('closed', !shop.open); }
+  const todo = st.orders.filter(o => o.status === S.WC || o.status === S.PD).length;
+  $('navDot').textContent = todo; $('navDot').classList.toggle('hidden', !todo);
+  document.title = (todo ? '(' + todo + ') ' : '') + 'หลังร้าน · บ้านสีเผือก';
+}
+
+function soundBanner() {
+  if (st.soundOn) return '';
+  return '<div class="banner sound"><span>เปิดเสียงเตือนเมื่อมีออเดอร์หรือสลิปใหม่ (หน้านี้ต้องเปิดค้างไว้)</span><button class="btn btn-brown" onclick="enableSound()">เปิดเสียง</button></div>';
+}
+
+function nextStep(o) {
+  const deliver = o.mode === 'จัดส่ง';
+  if (o.status === S.PD) return { to: S.CK, label: 'เริ่มทำ', cls: 'btn-blue' };
+  if (o.status === S.CK) return { to: S.RD, label: deliver ? 'ทำเสร็จ ออกไปส่ง' : 'ทำเสร็จ พร้อมรับ', cls: 'btn-blue' };
+  if (o.status === S.RD) return { to: S.DN, label: deliver ? 'ส่งถึงแล้ว' : 'ลูกค้ารับแล้ว', cls: 'btn-green' };
+  return null;
+}
+function modeTag(o) { return o.mode === 'จัดส่ง' ? 'จัดส่ง' + (o.zone ? ' · ' + o.zone : '') : (o.mode === 'รับเอง' ? 'รับที่ร้าน' : o.mode); }
+function itemsLine(o) { return o.items.map(i => i.name + (i.opt ? ' (' + i.opt + ')' : '') + ' ×' + i.qty).join(' · '); }
+
+function renderOrders() {
+  const counts = {};
+  FILTERS.forEach(f => counts[f.id] = st.orders.filter(f.test).length);
+  $('chips').innerHTML = FILTERS.map(f => '<button class="chip' + (st.filter === f.id ? ' on' : '') + (f.id === 'all' || !counts[f.id] ? ' zero' : '') +
+    '" role="tab" aria-selected="' + (st.filter === f.id) + '" onclick="setFilter(\'' + f.id + '\')">' + f.label + (f.id === 'all' ? ' ' + counts.all : '') + '<b>' + counts[f.id] + '</b></button>').join('');
+  const f = FILTERS.find(x => x.id === st.filter);
+  const list = st.orders.filter(f.test);
+  let html = soundBanner();
+  if (st.shop && !st.shop.open) html += '<div class="banner closed"><span>ร้านปิดรับออเดอร์อยู่' + (st.shop.message ? ': ' + esc(st.shop.message) : '') + '</span></div>';
+  if (!list.length) html += '<div class="empty">ไม่มีออเดอร์ในกลุ่มนี้</div>';
+  html += list.map(o => {
+    const nx = nextStep(o);
+    let btn = '';
+    if (o.status === S.WC) btn = '<button class="btn btn-green" onclick="openDetail(\'' + o.no + '\')">ดูสลิป / ยืนยัน</button>';
+    else if (nx) btn = '<button class="btn ' + nx.cls + '" onclick="setStatus(\'' + o.no + '\',\'' + nx.to + '\')">' + nx.label + '</button>';
+    return '<article class="card ocard' + (st.fresh.has(o.no) ? ' new' : '') + '">' +
+      '<button class="open-detail" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียดออเดอร์ ' + o.no + '">' +
+      '<div class="r1"><span class="no">#' + esc(o.no) + '</span><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '">' + esc(o.status) + '</span></div>' +
+      '<div class="meta"><span class="tag">' + esc(modeTag(o)) + '</span><span>' + esc(o.name) + '</span><span>' + esc(o.time) + '</span></div>' +
+      '<div class="what">' + esc(itemsLine(o)) + '</div>' +
+      (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
+      '</button>' +
+      '<div class="r3"><span class="amt">' + baht(o.total) + ' ฿</span>' + btn + '</div></article>';
+  }).join('');
+  $('view').innerHTML = html;
+}
+function setFilter(id) { st.filter = id; render(); }
+
+async function setStatus(no, status, opts) {
+  opts = opts || {};
+  if (opts.confirm && !confirm(opts.confirm)) return;
+  const o = st.orders.find(x => x.no === no);
+  const prev = o && o.status;
+  if (o) o.status = status;
+  st.fresh.delete(no); st.busy = true; render(); if (st.openNo) renderDetail(false);
+  try {
+    const d = await api('staff_status', { orderNo: no, status });
+    if (!d.ok) throw new Error(d.error);
+    toast('#' + no + ' → ' + status);
+    if (opts.close) closeDetail();
+  } catch (err) {
+    if (o) o.status = prev;
+    toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000);
+  } finally {
+    st.busy = false; render(); if (st.openNo) renderDetail(false);
+  }
+}
+
+// ---------------- detail ----------------
+function openDetail(no) { st.openNo = no; st.fresh.delete(no); st.slip = null; renderDetail(true); loadSlip(no); }
+function closeDetail() { st.openNo = null; $('detail').classList.add('hidden'); document.body.style.overflow = ''; render(); }
+async function loadSlip(no) {
+  const o = st.orders.find(x => x.no === no);
+  if (!o || !o.slips) { st.slip = { none: true }; renderDetail(false); return; }
+  st.slip = { loading: true }; renderDetail(false);
+  try {
+    const d = await api('staff_slip', { orderNo: no });
+    if (st.openNo !== no) return;
+    st.slip = d.ok && d.image ? { image: d.image, time: d.time, count: d.count } : { none: true, error: d.ok ? '' : d.error };
+  } catch (e) { st.slip = { none: true, error: 'โหลดรูปไม่สำเร็จ' }; }
+  renderDetail(false);
+}
+function renderDetail(first) {
+  const o = st.orders.find(x => x.no === st.openNo);
+  const el = $('detail');
+  if (!o) { closeDetail(); return; }
+  const sl = st.slip || {};
+  let slipBox;
+  if (sl.loading) slipBox = 'กำลังโหลดสลิป…';
+  else if (sl.image) slipBox = '<button onclick="zoomSlip()" aria-label="ขยายรูปสลิป"><img src="' + sl.image + '" alt="สลิปโอนเงินของออเดอร์ ' + esc(o.no) + '"></button>';
+  else slipBox = o.slips ? (sl.error ? esc(sl.error) : 'ไม่พบรูป') : 'ลูกค้ายังไม่ได้ส่งสลิป';
+  const deliver = o.mode === 'จัดส่ง';
+  const nx = nextStep(o);
+  let foot = '';
+  if (o.status === S.WC) foot = '<div class="sheet-foot"><button class="btn btn-danger btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.WP + '\',{confirm:\'สลิปไม่ถูกต้อง? ออเดอร์จะกลับเป็น รอชำระ (ติดต่อลูกค้าเองทางแชทหรือโทร)\'})">สลิปไม่ถูก</button><button class="btn btn-green btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.PD + '\')">ยืนยันชำระแล้ว</button></div>';
+  else if (o.status === S.WP) foot = '<div class="sheet-foot one"><button class="btn btn-green btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.PD + '\',{confirm:\'ยืนยันว่าได้รับเงิน ' + baht(o.total) + ' บาทแล้ว (ไม่มีสลิปในระบบ)?\'})">ได้รับเงินแล้ว</button></div>';
+  else if (nx) foot = '<div class="sheet-foot one"><button class="btn ' + nx.cls + ' btn-big" onclick="setStatus(\'' + o.no + '\',\'' + nx.to + '\')">' + nx.label + '</button></div>';
+  const canCancel = [S.WP, S.WC, S.PD, S.CK].indexOf(o.status) >= 0;
+  el.innerHTML =
+    '<div class="sheet-head"><button class="icon-btn" onclick="closeDetail()" aria-label="กลับ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+    '<div class="t"><b id="dTitle">#' + esc(o.no) + '</b><span>สั่งเมื่อ ' + esc(o.time) + '</span></div><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '" style="margin-right:8px">' + esc(o.status) + '</span></div>' +
+    '<div class="sheet-body">' +
+    '<section class="card slip"><div class="slip-img">' + slipBox + '</div><div class="info"><span>ยอดที่ต้องโอน</span><strong>' + baht(o.total) + ' ฿</strong>' +
+      (o.slipTime ? '<span>ส่งสลิปเมื่อ ' + esc(o.slipTime) + (o.slips > 1 ? ' (ส่งมา ' + o.slips + ' รูป)' : '') + '</span>' : '') +
+      (o.slipNote ? '<span>' + esc(o.slipNote) + '</span>' : '') +
+      (o.status === S.WC ? '<span>เทียบยอดในสลิปกับยอดนี้ก่อนกดยืนยัน</span>' : '') + '</div></section>' +
+    '<section class="card items">' + o.items.map(i => '<div class="ln"><span>' + esc(i.name) + ' ×' + i.qty + (i.opt ? '<small>' + esc(i.opt) + '</small>' : '') + '</span><span>' + baht(i.total) + '</span></div>').join('') +
+      (o.fee ? '<div class="ln"><span>ค่าส่ง</span><span>' + baht(o.fee) + '</span></div>' : '') +
+      '<div class="ln sum"><span>รวม</span><span>' + baht(o.total) + ' ฿</span></div></section>' +
+    '<section class="notebox"><span class="h">' + esc(modeTag(o)) + (o.note ? ' · หมายเหตุ' : '') + '</span>' +
+      (o.note ? '<span class="b">' + esc(o.note) + '</span>' : '<span class="b" style="font-weight:400;font-size:15px">ไม่มีหมายเหตุ</span>') +
+      (deliver && o.address ? '<span style="font-size:15px">ที่อยู่: ' + esc(o.address) + '</span>' : '') + '</section>' +
+    '<section class="card cust"><div><div class="n">' + esc(o.name) + '</div><div class="p">' + esc(o.phone) + '</div></div>' +
+      (o.phone ? '<a class="btn btn-ghost" href="tel:' + esc(o.phone) + '" aria-label="โทรหาลูกค้า">โทร</a>' : '') + '</section>' +
+    (canCancel ? '<button class="linkbtn" onclick="setStatus(\'' + o.no + '\',\'' + S.CN + '\',{confirm:\'ยกเลิกออเดอร์ #' + o.no + ' ?\',close:true})">ยกเลิกออเดอร์นี้</button>' : '') +
+    '</div>' + foot;
+  if (first) { el.classList.remove('hidden'); el.scrollTop = 0; document.body.style.overflow = 'hidden'; }
+}
+function zoomSlip() {
+  if (!st.slip || !st.slip.image) return;
+  const z = $('zoom');
+  z.innerHTML = '<img src="' + st.slip.image + '" alt="สลิปขนาดใหญ่"><button class="btn btn-ghost" onclick="this.parentNode.classList.add(\'hidden\')">ปิด</button>';
+  z.classList.remove('hidden');
+}
+
+// ---------------- menu ----------------
+async function loadMenu() {
+  $('view').innerHTML = '<div class="empty">กำลังโหลดเมนู…</div>';
+  const d = await api('staff_menu');
+  if (!d.ok) { $('view').innerHTML = '<div class="empty">' + esc(d.error) + '</div>'; return; }
+  st.menu = d.menu; render();
+}
+$('q').addEventListener('input', () => renderMenu());
+function renderMenu() {
+  if (!st.menu) return;
+  const q = $('q').value.trim();
+  const list = st.menu.filter(m => !q || m.name.indexOf(q) >= 0 || m.category.indexOf(q) >= 0);
+  let html = '<div class="hint">แตะสวิตช์เพื่อปิดเมนูที่หมด ลูกค้าจะไม่เห็นทันที · แตะตัวเลือกเพื่อปิดเฉพาะตัวเลือกนั้น</div>';
+  if (!list.length) html += '<div class="empty">ไม่พบเมนู</div>';
+  html += list.map(m => {
+    const groups = {};
+    m.options.forEach(o => (groups[o.group] = groups[o.group] || []).push(o));
+    const opts = Object.keys(groups).map(g => '<span class="g">' + esc(g) + '</span><div class="row">' + groups[g].map(o =>
+      '<button class="opt' + (o.on ? '' : ' off') + '" aria-pressed="' + o.on + '" onclick="toggleOpt(\'' + esc(m.id) + '\',' + o.row + ')">' + esc(o.name) + (o.price ? ' +' + baht(o.price) : '') + (o.on ? '' : ' · หมด') + '</button>').join('') + '</div>').join('');
+    return '<section class="card mitem' + (m.on ? '' : ' off') + '"><div class="mrow">' +
+      (m.image ? '<img class="mthumb" src="' + esc(m.image) + '" alt="" loading="lazy">' : '<div class="mthumb"></div>') +
+      '<div class="mtxt"><b>' + esc(m.name) + '</b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') + '</div>' +
+      '<button class="sw" aria-pressed="' + m.on + '" aria-label="' + esc(m.name) + (m.on ? ' ขายอยู่' : ' ปิดขาย') + '" onclick="toggleMenu(\'' + esc(m.id) + '\')"></button></div>' +
+      (opts ? '<div class="opts">' + opts + '</div>' : '') + '</section>';
+  }).join('');
+  $('view').innerHTML = html;
+}
+async function toggleMenu(id) {
+  const m = st.menu.find(x => x.id === id); m.on = !m.on; renderMenu();
+  const d = await api('staff_toggle', { kind: 'menu', id, on: m.on }).catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) { m.on = !m.on; renderMenu(); toast('บันทึกไม่สำเร็จ: ' + d.error, 4000); }
+  else toast(m.name + (m.on ? ' เปิดขายแล้ว' : ' ปิดขายแล้ว'));
+}
+async function toggleOpt(id, row) {
+  const m = st.menu.find(x => x.id === id); const o = m.options.find(x => x.row === row); o.on = !o.on; renderMenu();
+  const d = await api('staff_toggle', { kind: 'option', id, row, name: o.name, on: o.on }).catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) { o.on = !o.on; renderMenu(); toast('บันทึกไม่สำเร็จ: ' + d.error, 4000); if (/โหลดหน้าใหม่/.test(d.error || '')) { st.menu = null; loadMenu(); } }
+  else toast(o.name + (o.on ? ' มีแล้ว' : ' หมดแล้ว'));
+}
+
+// ---------------- shop ----------------
+function renderStats() {
+  const s = st.shop; if (!s) return;
+  $('statsBar').innerHTML = '<div class="stat"><span>ยอดวันนี้ (จ่ายแล้ว)</span><b>' + baht(s.sales) + '</b></div><div class="stat"><span>จ่ายแล้ว</span><b>' + s.paid + '</b></div><div class="stat"><span>รอตรวจสลิป</span><b>' + s.waitCheck + '</b></div>';
+}
+function renderShop() {
+  const s = st.shop; if (!s) return;
+  renderStats();
+  const sw = (key, title, sub) => '<div class="setrow"><div class="tx"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div><button class="sw" aria-pressed="' + s[key] + '" aria-label="' + title + '" onclick="toggleCfg(\'' + key + '\')"></button></div>';
+  $('view').innerHTML = soundBanner() +
+    '<section class="card">' +
+      sw('shop_open', 'เปิดรับออเดอร์', esc('อัตโนมัติ ' + s.hours + (s.closed_days ? ' · หยุด' + s.closed_days : '')) + (s.shop_open && !s.open ? '<br>ตอนนี้ปิดตามเวลา' : '')) +
+      sw('allow_delivery', 'จัดส่ง', '') + sw('allow_dine_in', 'ทานที่ร้าน', '') +
+    '</section>' +
+    '<section class="card form">' +
+      '<label>ประกาศหน้าเมนู<textarea id="fAnn" rows="2" placeholder="เว้นว่าง = ไม่แสดง">' + esc(s.announcement) + '</textarea></label>' +
+      '<label>ข้อความตอนปิดร้าน<input id="fClosed" type="text" value="' + esc(s.closed_message) + '"></label>' +
+      '<button class="btn btn-brown btn-big" onclick="saveTexts(this)">บันทึก</button>' +
+    '</section>' +
+    '<p class="hint">เวลาเปิด-ปิด วันหยุด โซนจัดส่ง และยอดย้อนหลัง แก้/ดูใน Google Sheet (แท็บ Config, Zones, Summary)</p>' +
+    '<p class="hint">เข้าใช้เป็น ' + esc(st.name) + ' · ' + (st.soundOn ? 'เสียงเตือนเปิดอยู่' : 'เสียงเตือนปิดอยู่') + '</p>';
+}
+async function toggleCfg(key) {
+  const v = !st.shop[key];
+  if (key === 'shop_open' && !v && !confirm('ปิดรับออเดอร์ตอนนี้? ลูกค้าจะสั่งไม่ได้จนกว่าจะเปิดอีกครั้ง')) return;
+  st.shop[key] = v; renderShop();
+  const d = await api('staff_config', { key, value: v }).catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) { st.shop[key] = !v; toast('บันทึกไม่สำเร็จ: ' + d.error, 4000); } else { st.shop = d.shop; toast('บันทึกแล้ว'); }
+  render();
+}
+async function saveTexts(btn) {
+  btn.disabled = true;
+  try {
+    for (const [key, id] of [['announcement', 'fAnn'], ['closed_message', 'fClosed']]) {
+      const v = $(id).value.trim();
+      if (v === st.shop[key]) continue;
+      const d = await api('staff_config', { key, value: v });
+      if (!d.ok) throw new Error(d.error);
+      st.shop = d.shop;
+    }
+    toast('บันทึกแล้ว');
+  } catch (err) { toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000); }
+  btn.disabled = false; render();
+}
+
+boot();
+</script>
+</body>
+</html>
