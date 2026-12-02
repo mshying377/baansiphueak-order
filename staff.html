@@ -688,7 +688,9 @@ function renderCheckout() {
   if (!P.cart.length) { posClose(); return; }
   const rec = P.received === '' ? null : Number(P.received);
   const change = rec === null ? null : rec - total;
-  const payBox = P.pay === 'cash'
+  const payBox = P.pay === 'later'
+    ? '<div class="flagbox">ส่งเข้าครัวเลย ยังไม่รับเงิน · ออเดอร์จะติดป้าย "ค้างจ่าย" เก็บเงินทีหลังโดยกดเข้าออเดอร์ → รับเงินสดแล้ว / รับโอนแล้ว</div>'
+    : P.pay === 'cash'
     ? '<label>รับเงินมา (บาท)<input id="pRec" type="number" inputmode="numeric" min="0" step="1" value="' + esc(P.received) + '" placeholder="เว้นว่าง = พอดี" oninput="st.pos.received=this.value;posChange()"></label>' +
       '<div class="row2">' + [total, 100, 500, 1000].filter((v, i, a) => i === 0 || (v > total && a.indexOf(v) === i)).map((v, i) =>
         '<button class="btn btn-ghost" onclick="posRec(' + v + ')">' + (i === 0 ? 'พอดี' : baht(v)) + '</button>').join('') + '</div>' +
@@ -707,9 +709,9 @@ function renderCheckout() {
       '<label>ชื่อ / โต๊ะ (ไม่บังคับ)<input id="pName" value="' + esc(P.name) + '" placeholder="เช่น โต๊ะ 3 หรือ พี่เสื้อแดง" oninput="st.pos.name=this.value"></label>' +
       '<label>หมายเหตุ (ไม่บังคับ)<input id="pNote" value="' + esc(P.note) + '" placeholder="เช่น ไม่ใส่ผัก · มารับ 12:30" oninput="st.pos.note=this.value"></label>' +
       '<div class="pgroup"><div class="g">ชำระโดย</div><div class="pills">' +
-        [['cash', 'เงินสด'], ['transfer', 'โอน / สแกน QR']].map(x => '<label class="pp"><input type="radio" name="pPay" value="' + x[0] + '"' + (P.pay === x[0] ? ' checked' : '') + ' onchange="posPay(this.value)">' + x[1] + '</label>').join('') + '</div></div>' +
+        [['cash', 'เงินสด'], ['transfer', 'โอน / สแกน QR'], ['later', 'จ่ายทีหลัง']].map(x => '<label class="pp"><input type="radio" name="pPay" value="' + x[0] + '"' + (P.pay === x[0] ? ' checked' : '') + ' onchange="posPay(this.value)">' + x[1] + '</label>').join('') + '</div></div>' +
       payBox + '</div></div>' +
-    '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="pSend" onclick="posSend()"' + (P.sending ? ' disabled' : '') + '>' + (P.sending ? 'กำลังบันทึก…' : 'รับเงินแล้ว · ส่งเข้าครัว') + '</button></div>';
+    '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="pSend" onclick="posSend()"' + (P.sending ? ' disabled' : '') + '>' + (P.sending ? 'กำลังบันทึก…' : P.pay === 'later' ? 'ส่งเข้าครัว · ค้างจ่าย' : 'รับเงินแล้ว · ส่งเข้าครัว') + '</button></div>';
   sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
   if (P.pay === 'transfer' && !(P.qr && P.qr.amount === total)) posLoadQr(total);
 }
@@ -762,7 +764,7 @@ function renderDone() {
   const D = st.pos.done;
   $('posSheet').innerHTML = '<div class="sheet-head"><button class="icon-btn" onclick="posClose()" aria-label="ปิด">✕</button><div class="t"><b id="pTitle">ส่งเข้าครัวแล้ว</b><span>#' + esc(D.orderNo) + '</span></div></div>' +
     '<div class="sheet-body"><div class="card pdone"><span>เลขคิว</span><div class="bigq">' + esc(D.queue) + '</div>' +
-    '<b>' + baht(D.total) + ' ฿ · ' + esc(D.pay) + '</b>' + (D.change ? '<div class="change">ทอน ' + baht(D.change) + ' ฿</div>' : '') +
+    '<b>' + baht(D.total) + ' ฿ · ' + esc(D.pay) + '</b>' + (D.pay === 'ค้างจ่าย' ? '<div class="flagbox">ยังไม่ได้รับเงิน · เก็บเงินทีหลังในแท็บออเดอร์ (ตัวกรอง ค้างจ่าย)</div>' : '') + (D.change ? '<div class="change">ทอน ' + baht(D.change) + ' ฿</div>' : '') +
     '<span class="hint">บอกเลขคิวนี้กับลูกค้า</span></div></div>' +
     '<div class="sheet-foot"><button class="btn btn-ghost btn-big" onclick="posPrint()">พิมพ์ใบคิว</button><button class="btn btn-green btn-big" onclick="posClose()">ขายต่อ</button></div>';
 }
