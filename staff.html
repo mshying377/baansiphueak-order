@@ -167,6 +167,25 @@
   .flagbox { background: #FFF1D6; color: #7A4A00; border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
   .ocard .no small { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
   .warn { background: var(--red-bg); color: var(--red); font-weight: 700; border-radius: 6px; padding: 2px 8px; }
+  .lnr { display: inline-flex; align-items: center; gap: 8px; }
+  .soldbtn { min-height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid #D7B5B5; background: #fff; color: var(--red); font-size: 13px; font-weight: 700; }
+  .money { padding: 12px 14px; display: grid; gap: 8px; }
+  .money .rowm { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+  .money .big { font-size: 18px; font-weight: 700; }
+  .money .big.due { color: var(--red); }
+  .money .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .money .btns .btn { flex: 1; min-width: 120px; }
+  .kask .box { max-height: 88vh; overflow-y: auto; }
+  .kask input[type=number] { min-height: 48px; border-radius: 12px; border: 1px solid #D9CDBF; padding: 0 12px; font-size: 20px; width: 100%; }
+  .kask .hintbig { font-size: 16px; font-weight: 700; }
+  .kask .pick { display: grid; gap: 6px; max-height: 36vh; overflow-y: auto; }
+  .kask .pick button { text-align: left; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #fff; padding: 6px 10px; font-size: 15px; display: flex; justify-content: space-between; }
+  .kask .pick button.on { border: 2px solid var(--brown); background: var(--soft); }
+  .closing { padding: 12px 14px; display: grid; gap: 6px; }
+  .closing .r { display: flex; justify-content: space-between; font-size: 15px; }
+  .closing .r b { font-size: 16px; }
+  .closing .h { font-weight: 700; margin-top: 6px; color: var(--muted); font-size: 13px; }
+  .closing .net { background: var(--green-bg); border-radius: 10px; padding: 8px 10px; }
   .warnbox { background: var(--red-bg); color: var(--red); border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
   .actions-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .hist { padding: 6px 14px 10px; }
@@ -336,6 +355,7 @@ const ST_CLASS = { [S.WP]: 'st-wp', [S.WC]: 'st-wc', [S.PD]: 'st-pd', [S.CK]: 's
 const FILTERS = [
   { id: 'check', label: 'รอตรวจสลิป', test: o => o.status === S.WC },
   { id: 'owe', label: 'ค้างจ่าย', test: o => o.pay === 'ค้างจ่าย' && o.status !== S.CN },
+  { id: 'money', label: 'คืนเงิน/ขาด', test: o => moneyTag(o) !== '' },
   { id: 'cook', label: 'ต้องทำ', test: o => o.status === S.PD || o.status === S.CK },
   { id: 'ready', label: 'พร้อม', test: o => o.status === S.RD },
   { id: 'wait', label: 'รอโอน', test: o => o.status === S.WP },
@@ -581,6 +601,14 @@ function stLabel(o) {
   return o.status === S.PD ? 'รอทำ · ค้างจ่าย' : o.status === S.DN ? 'ส่งแล้ว · ค้างจ่าย' : o.status + ' · ค้างจ่าย';
 }
 function qlabel(o) { return o.queue ? o.queue : '#' + o.no; }
+/** ต้องคืน / ขาด ของออเดอร์ที่จ่ายแล้ว (จ่ายทีหลังใช้ป้าย ค้างจ่าย แยก) */
+function moneyTag(o) {
+  const m = o.money; if (!m) return '';
+  if (m.balance > 0.004) return 'ต้องคืน ' + baht(m.balance);
+  if (m.balance < -0.004 && m.received > 0 && o.pay !== 'ค้างจ่าย') return (o.status === S.WP || o.status === S.WC ? 'โอนขาด ' : 'ขาดอีก ') + baht(-m.balance);
+  return '';
+}
+const dueOf = o => Math.max(0, Math.round(((o.total || 0) - ((o.money && o.money.received) || 0)) * 100) / 100);
 function modeTag(o) { return o.mode === 'จัดส่ง' ? 'จัดส่ง' + (o.zone ? ' · ' + o.zone : '') : (o.mode === 'รับเอง' ? 'รับที่ร้าน' : o.mode); }
 function itemsLine(o) { return o.items.map(i => i.name + (i.opt ? ' (' + i.opt + ')' : '') + ' ×' + i.qty).join(' · '); }
 
@@ -610,7 +638,8 @@ function renderOrders() {
       '<div class="meta"><span class="tag">' + esc(modeTag(o)) + '</span><span>' + esc(o.name) + '</span><span>' + esc(o.time) + '</span>' +
         (o.dup ? '<span class="warn">⚠ สลิปซ้ำ</span>' : '') + (o.qrState === 'noqr' ? '<span class="flag">⚑ อ่าน QR ไม่ได้</span>' : '') +
         (o.qrState === 'ok' && o.status === S.WC ? '<span class="okq">QR ✓</span>' : '') + (o.blocked ? '<span class="warn">บล็อกแล้ว</span>' : '') +
-        (o.pay === 'ค้างจ่าย' && o.status !== S.CN ? '<span class="warn">ค้างจ่าย</span>' : '') + '</div>' +
+        (o.pay === 'ค้างจ่าย' && o.status !== S.CN ? '<span class="warn">ค้างจ่าย</span>' : '') +
+        (moneyTag(o) ? '<span class="warn">' + esc(moneyTag(o)) + '</span>' : '') + '</div>' +
       '<div class="what">' + esc(itemsLine(o)) + '</div>' +
       (o.mode === 'จัดส่ง' && o.address ? '<div class="addr">ส่งที่: ' + esc(o.address) + (o.map ? ' · มีพิกัด' : '') + '</div>' : '') +
       (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
@@ -812,7 +841,7 @@ function renderDone() {
     '<div class="sheet-body"><div class="card pdone"><span>เลขคิว</span><div class="bigq">' + esc(D.queue) + '</div>' +
     '<b>' + baht(D.total) + ' ฿ · ' + esc(D.pay) + '</b>' + (D.pay === 'ค้างจ่าย' ? '<div class="flagbox">ยังไม่ได้รับเงิน · เก็บเงินทีหลังในแท็บออเดอร์ (ตัวกรอง ค้างจ่าย)</div>' : '') + (D.change ? '<div class="change">ทอน ' + baht(D.change) + ' ฿</div>' : '') +
     '<span class="hint">บอกเลขคิวนี้กับลูกค้า</span></div></div>' +
-    '<div class="sheet-foot"><button class="btn btn-ghost btn-big" onclick="posPrint()">พิมพ์ใบคิว</button><button class="btn btn-green btn-big" onclick="posClose()">ขายต่อ</button></div>';
+    '<div class="sheet-foot one"><button class="btn btn-green btn-big" onclick="posClose()">ขายต่อ</button></div>';
 }
 function posPrint() {
   const D = st.pos.done; if (!D) return;
@@ -1075,8 +1104,8 @@ function renderDetail(first) {
   const deliver = o.mode === 'จัดส่ง';
   const nx = nextStep(o);
   let foot = '';
-  if (o.status === S.WC) foot = '<div class="sheet-foot"><button class="btn btn-danger btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.WP + '\',{confirm:\'สลิปไม่ถูกต้อง? ออเดอร์จะกลับเป็น รอชำระ (ติดต่อลูกค้าเองทางแชทหรือโทร)\'})">สลิปไม่ถูก</button><button class="btn btn-green btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.PD + '\')">ยืนยันชำระแล้ว</button></div>';
-  else if (o.status === S.WP) foot = '<div class="sheet-foot one"><button class="btn btn-green btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.PD + '\',{confirm:\'ยืนยันว่าได้รับเงิน ' + baht(o.total) + ' บาทแล้ว (ไม่มีสลิปในระบบ)?\'})">ได้รับเงินแล้ว</button></div>';
+  if (o.status === S.WC) foot = '<div class="sheet-foot"><button class="btn btn-danger btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.WP + '\',{confirm:\'สลิปไม่ถูกต้อง (ไม่ใช่สลิป / ผิดบัญชี)? ออเดอร์จะกลับเป็น รอชำระ (ติดต่อลูกค้าเองทางแชทหรือโทร)\'})">สลิปไม่ถูก</button><button class="btn btn-green btn-big" onclick="askReceive(\'' + o.no + '\',\'transfer\')">ตรวจยอด / ยืนยัน</button></div>';
+  else if (o.status === S.WP) foot = '<div class="sheet-foot one"><button class="btn btn-green btn-big" onclick="askReceive(\'' + o.no + '\',\'cash\')">ได้รับเงินแล้ว</button></div>';
   else if (nx) foot = '<div class="sheet-foot one"><button class="btn ' + nx.cls + ' btn-big" onclick="setStatus(\'' + o.no + '\',\'' + nx.to + '\')">' + nx.label + '</button></div>';
   const owe = o.pay === 'ค้างจ่าย' && o.status !== S.CN;
   if (owe) foot = '<div class="sheet-foot"><button class="btn btn-ghost btn-big" onclick="payLater(\'' + o.no + '\',\'transfer\')">รับโอนแล้ว</button>' +
@@ -1094,7 +1123,9 @@ function renderDetail(first) {
     (o.dup ? '<div class="warnbox">' + esc(o.qrNote || '⚠ สลิปซ้ำ') + '<br>สลิปนี้น่าจะเคยใช้จ่ายออเดอร์อื่นแล้ว อย่าเพิ่งกดยืนยัน ให้สอบถามลูกค้า</div>' : '') +
     (o.qrState === 'noqr' ? '<div class="flagbox">⚑ อ่าน QR ในสลิปไม่ได้ (รูปไม่ชัด / ตัดขอบ / ไม่ใช่สลิป) ตรวจยอด ชื่อผู้รับ และเวลาโอนด้วยตาก่อนยืนยัน</div>' : '') +
     (o.blocked ? '<div class="warnbox">ลูกค้านี้ถูกบล็อกแล้ว สั่งออนไลน์ใหม่ไม่ได้</div>' : '') +
-    '<section class="card items">' + o.items.map(i => '<div class="ln"><span>' + esc(i.name) + ' ×' + i.qty + (i.opt ? '<small>' + esc(i.opt) + '</small>' : '') + '</span><span>' + baht(i.total) + '</span></div>').join('') +
+    moneyPanel(o) +
+    '<section class="card items">' + o.items.map((i, k) => '<div class="ln"><span>' + esc(i.name) + ' ×' + i.qty + (i.opt ? '<small>' + esc(i.opt) + '</small>' : '') + '</span><span class="lnr">' + baht(i.total) +
+      ([S.WP, S.WC, S.PD, S.CK, S.RD].indexOf(o.status) >= 0 ? '<button class="soldbtn" onclick="askSoldOut(\'' + o.no + '\',' + k + ')">หมด</button>' : '') + '</span></div>').join('') +
       (o.fee ? '<div class="ln"><span>ค่าส่ง</span><span>' + baht(o.fee) + '</span></div>' : '') +
       '<div class="ln sum"><span>รวม</span><span>' + baht(o.total) + ' ฿</span></div></section>' +
     '<section class="notebox"><span class="h">' + esc(modeTag(o)) + (o.note ? ' · หมายเหตุ' : '') + '</span>' +
@@ -1103,7 +1134,7 @@ function renderDetail(first) {
       (o.map && o.map.indexOf('https://www.google.com/maps?q=') === 0 ? '<a class="btn btn-ghost" style="justify-self:start;margin-top:6px" href="' + esc(o.map) + '" target="_blank" rel="noopener">📍 เปิดแผนที่ลูกค้า</a>' : '') + '</section>' +
     '<section class="card cust"><div><div class="n">' + esc(o.name) + '</div><div class="p">' + esc(o.phone) + '</div></div>' +
       (o.phone ? '<a class="btn btn-ghost" href="tel:' + esc(o.phone) + '" aria-label="โทรหาลูกค้า">โทร</a>' : '') + '</section>' +
-    '<div class="actions-row"><button class="btn btn-ghost" onclick="printOrder()">พิมพ์ใบออเดอร์</button>' +
+    '<div class="actions-row">' +
       '<button class="btn btn-ghost" onclick="blockCustomer(' + (o.blocked ? 'false' : 'true') + ')">' + (o.blocked ? 'ปลดบล็อกลูกค้า' : 'บล็อกลูกค้านี้') + '</button></div>' +
     (canCancel ? '<button class="linkbtn" onclick="setStatus(\'' + o.no + '\',\'' + S.CN + '\',{confirm:\'ยกเลิก ' + qlabel(o) + ' ?\',close:true})">ยกเลิกออเดอร์นี้</button>' : '') +
     '</div>' + foot;
@@ -1120,6 +1151,130 @@ async function payLater(no, pay) {
   } catch (err) { toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000); }
   finally { st.busy = false; render(); if (st.openNo) renderDetail(false); }
 }
+// ---------------- รับเงิน (ตรวจยอดสลิป / เงินสด) ----------------
+function moneyPanel(o) {
+  const m = o.money; if (!m || o.status === S.WP || o.status === S.WC && !m.received) return '';
+  const tag = moneyTag(o);
+  if (!tag && !m.refunded) return '';
+  let btns = '';
+  if (m.balance > 0.004) btns = '<div class="btns"><button class="btn btn-blue" onclick="doRefund(\'' + o.no + '\',\'transfer\')">คืนแล้ว (โอน)</button>' +
+    '<button class="btn btn-blue" onclick="doRefund(\'' + o.no + '\',\'cash\')">คืนแล้ว (เงินสด)</button>' +
+    '<button class="btn btn-ghost" onclick="doRefund(\'' + o.no + '\',\'\',true)">ลูกค้าไม่เอาคืน</button></div>';
+  else if (tag) btns = '<div class="btns"><button class="btn btn-green" onclick="askReceive(\'' + o.no + '\',\'cash\',' + (-m.balance) + ')">รับส่วนที่ขาดแล้ว</button></div>';
+  return '<section class="card money">' +
+    (tag ? '<div class="big due">' + esc(tag) + ' บาท</div>' : '') +
+    '<div class="rowm"><span>ยอดออเดอร์ตอนนี้</span><span>' + baht(o.status === S.CN ? 0 : o.total) + ' ฿</span></div>' +
+    '<div class="rowm"><span>รับเงินแล้ว</span><span>' + baht(m.received) + ' ฿</span></div>' +
+    (m.refunded ? '<div class="rowm"><span>คืนแล้ว</span><span>' + baht(m.refunded) + ' ฿</span></div>' : '') +
+    (m.balance > 0.004 ? '<span class="hint">คืนเงินให้ลูกค้า (โอนกลับ / เงินสด) แล้วกดปุ่มตามวิธีที่คืน · ทักลูกค้าในแชทเพื่อขอเลขบัญชี</span>' : '') +
+    btns + '</section>';
+}
+function askReceive(no, method, amount) {
+  const o = st.orders.find(x => x.no === no); if (!o) return;
+  const due = amount !== undefined ? amount : dueOf(o);
+  const el = $('kAsk');
+  el.innerHTML = '<div class="box"><h3 id="kAskT">รับเงิน ' + esc(qlabel(o)) + '</h3>' +
+    '<div class="hint">ต้องจ่าย <b>' + baht(due) + ' บาท</b>' + (o.status === S.WC ? ' · ใส่ยอดตามที่เห็นในสลิป' : '') + '</div>' +
+    '<input id="rcvAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + due + '" oninput="rcvHint(' + due + ')">' +
+    '<div class="pills"><label class="pp"><input type="radio" name="rcvM" value="transfer"' + (method === 'transfer' ? ' checked' : '') + '>โอน</label>' +
+      '<label class="pp"><input type="radio" name="rcvM" value="cash"' + (method === 'cash' ? ' checked' : '') + '>เงินสด</label></div>' +
+    '<div id="rcvHint" class="hintbig"></div><div id="rcvBtns" class="row"></div></div>';
+  el.classList.remove('hidden');
+  st.rcv = { no, due };
+  rcvHint(due);
+}
+function rcvHint(due) {
+  const a = Number($('rcvAmt').value) || 0, d = Math.round((a - due) * 100) / 100, no = st.rcv.no;
+  const close = '<button class="btn btn-ghost" onclick="$(\'kAsk\').classList.add(\'hidden\')">ยกเลิก</button>';
+  if (!(a > 0)) { $('rcvHint').textContent = 'ใส่ยอดที่ได้รับ'; $('rcvBtns').innerHTML = close; return; }
+  if (Math.abs(d) < 0.005) { $('rcvHint').textContent = '✓ ยอดครบพอดี'; $('rcvBtns').innerHTML = close + '<button class="btn btn-green" onclick="doReceive(\'wait\')">ยืนยันรับเงิน</button>'; }
+  else if (d > 0) { $('rcvHint').innerHTML = 'รับเกิน ' + baht(d) + ' บาท <small>(จะขึ้น "ต้องคืน" ให้คืนลูกค้า)</small>'; $('rcvBtns').innerHTML = close + '<button class="btn btn-green" onclick="doReceive(\'wait\')">ยืนยัน (มียอดต้องคืน)</button>'; }
+  else {
+    $('rcvHint').innerHTML = '<span style="color:var(--red)">ขาดอีก ' + baht(-d) + ' บาท</span>';
+    const o = st.orders.find(x => x.no === no);
+    $('rcvBtns').innerHTML = (o && (o.status === S.WC || o.status === S.WP)
+      ? '<button class="btn btn-ghost" onclick="doReceive(\'wait\')">ให้ลูกค้าโอนเพิ่ม</button><button class="btn btn-blue" onclick="doReceive(\'cook\')">ทำไปก่อน เก็บทีหลัง</button>'
+      : close + '<button class="btn btn-green" onclick="doReceive(\'cook\')">บันทึก (ยังขาด)</button>');
+  }
+}
+async function doReceive(short) {
+  const amount = Number($('rcvAmt').value) || 0, method = (document.querySelector('input[name="rcvM"]:checked') || {}).value || 'transfer';
+  const no = st.rcv.no;
+  $('kAsk').classList.add('hidden');
+  st.busy = true;
+  try {
+    const d = await api('staff_receive', { orderNo: no, amount, method, short });
+    if (!d.ok) throw new Error(d.error);
+    const o = st.orders.find(x => x.no === no);
+    if (o) { o.status = d.status; o.money = { received: d.received, refunded: d.refunded, balance: d.balance }; if (o.pay === 'ค้างจ่าย' && d.balance >= -0.004) o.pay = method === 'cash' ? 'เงินสด' : 'โอน'; }
+    toast(d.balance > 0.004 ? 'รับเงินแล้ว · ต้องคืน ' + baht(d.balance) : d.balance < -0.004 ? 'บันทึกแล้ว · ขาดอีก ' + baht(-d.balance) : 'รับเงินครบแล้ว', 4000);
+  } catch (err) { toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 5000); }
+  finally { st.busy = false; render(); if (st.openNo) renderDetail(false); }
+}
+async function doRefund(no, method, waive) {
+  const o = st.orders.find(x => x.no === no); if (!o) return;
+  const amt = o.money ? o.money.balance : 0;
+  if (!confirm(waive ? 'ลูกค้าไม่เอาเงินคืน ' + baht(amt) + ' บาท?' : 'คืนเงิน ' + baht(amt) + ' บาท ให้ลูกค้าแล้ว (' + (method === 'cash' ? 'เงินสด' : 'โอน') + ')?')) return;
+  st.busy = true;
+  try {
+    const d = await api('staff_refund', { orderNo: no, method, waive: !!waive });
+    if (!d.ok) throw new Error(d.error);
+    o.money.refunded = Math.round((o.money.refunded + d.amount) * 100) / 100; o.money.balance = 0;
+    toast(waive ? 'บันทึกแล้ว' : 'บันทึกคืนเงิน ' + baht(d.amount) + ' แล้ว');
+  } catch (err) { toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 5000); }
+  finally { st.busy = false; render(); if (st.openNo) renderDetail(false); }
+}
+
+// ---------------- เมนูหมดหลังจ่ายแล้ว: ตัดออก (คืนเงิน) / เปลี่ยนเมนู ----------------
+async function askSoldOut(no, k) {
+  const o = st.orders.find(x => x.no === no); if (!o) return;
+  const it = o.items[k];
+  st.sold = { no, k, qty: it.qty, max: it.qty, mode: '', pickId: '', unit: it.qty ? it.total / it.qty : it.total };
+  if (!st.pos.menu) await loadPosMenu();
+  renderSoldOut();
+}
+function renderSoldOut() {
+  const S2 = st.sold, o = st.orders.find(x => x.no === S2.no), it = o.items[S2.k];
+  let body = '<h3 id="kAskT">เมนูหมด: ' + esc(it.name) + '</h3>' + (it.opt ? '<div class="hint">' + esc(it.opt) + '</div>' : '') +
+    '<div class="pgroup"><div class="g">จำนวนที่หมด</div><div class="stepper"><button onclick="soldQty(-1)" aria-label="ลด">−</button><b>' + S2.qty + '</b><button onclick="soldQty(1)" aria-label="เพิ่ม">+</button></div></div>' +
+    '<label style="display:flex;gap:10px;align-items:center;font-weight:600"><input id="soldClose" type="checkbox" checked style="width:22px;height:22px">ปิดขายเมนูนี้ด้วย (ลูกค้าจะสั่งไม่ได้)</label>';
+  if (!S2.mode) {
+    body += '<div class="hint">ถามลูกค้าในแชทก่อน ว่าจะรับเงินคืน หรือเปลี่ยนเป็นเมนูอื่น</div>' +
+      '<div class="row"><button class="btn btn-ghost" onclick="st.sold.mode=\'swap\';renderSoldOut()">เปลี่ยนเมนู</button><button class="btn btn-blue" onclick="soldDo()">ตัดออก คืน ' + baht(S2.unit * S2.qty) + '</button></div>' +
+      '<button class="linkbtn" onclick="$(\'kAsk\').classList.add(\'hidden\')">ยกเลิก</button>';
+  } else {
+    const list = (st.pos.menu || []).filter(m => m.available);
+    const pick = list.find(m => m.id === S2.pickId);
+    body += '<div class="g" style="font-weight:700">เปลี่ยนเป็น</div><div class="pick">' + list.map(m => '<button class="' + (m.id === S2.pickId ? 'on' : '') + '" onclick="st.sold.pickId=\'' + esc(m.id) + '\';renderSoldOut()"><span>' + esc(m.name) + '</span><span>' + baht(m.price) + '</span></button>').join('') + '</div>' +
+      (pick && pick.options.length ? pick.options.map((g, gi) => '<div class="pgroup"><div class="g">' + esc(g.group) + ' <small>' + (g.required ? '(เลือก 1)' : '(ไม่บังคับ)') + '</small></div><div class="pills">' +
+        g.choices.map(c => '<label class="pp"><input type="' + (g.required ? 'radio' : 'checkbox') + '" name="sg' + gi + '" value="' + esc(c.name) + '"' + (g.required && g.choices.length === 1 ? ' checked' : '') + '>' + esc(c.name) + (c.price ? '<small>+' + baht(c.price) + '</small>' : '') + '</label>').join('') + '</div></div>').join('') : '') +
+      '<div class="row"><button class="btn btn-ghost" onclick="st.sold.mode=\'\';renderSoldOut()">ย้อนกลับ</button><button class="btn btn-green" onclick="soldDo(true)"' + (pick ? '' : ' disabled') + '>เปลี่ยนเมนู</button></div>';
+  }
+  $('kAsk').innerHTML = '<div class="box">' + body + '</div>';
+  $('kAsk').classList.remove('hidden');
+}
+function soldQty(d) { const S2 = st.sold; S2.qty = Math.max(1, Math.min(S2.max, S2.qty + d)); renderSoldOut(); }
+async function soldDo(swap) {
+  const S2 = st.sold, closeMenu = $('soldClose').checked;
+  let item = null;
+  if (swap) {
+    const m = st.pos.menu.find(x => x.id === S2.pickId), options = {};
+    let miss = '';
+    m.options.forEach((g, gi) => { const v = [...document.querySelectorAll('#kAsk input[name="sg' + gi + '"]:checked')].map(x => x.value); if (v.length) options[g.group] = v; if (g.required && v.length !== 1) miss = g.group; });
+    if (miss) { toast('กรุณาเลือก ' + miss, 3000); return; }
+    item = { menuId: m.id, options };
+  }
+  $('kAsk').classList.add('hidden');
+  st.busy = true;
+  try {
+    const d = await api(swap ? 'staff_item_swap' : 'staff_item_remove', { orderNo: S2.no, idx: S2.k, qty: S2.qty, item, closeMenu });
+    if (!d.ok) throw new Error(d.error);
+    toast(d.balance > 0.004 ? 'แก้แล้ว · ต้องคืนลูกค้า ' + baht(d.balance) : d.balance < -0.004 ? 'แก้แล้ว · เก็บเพิ่ม ' + baht(-d.balance) : 'แก้รายการแล้ว', 5000);
+    if (closeMenu) st.pos.menu = null;
+  } catch (err) { toast('แก้ไม่สำเร็จ: ' + (err.message || err), 5000); }
+  finally { st.busy = false; await loadOrders(false); if (st.openNo) renderDetail(false); }
+}
+
 async function blockCustomer(block) {
   const o = st.orders.find(x => x.no === st.openNo); if (!o) return;
   if (!confirm(block ? 'บล็อก ' + o.name + '? ลูกค้าคนนี้จะสั่งออนไลน์ไม่ได้อีก (ปลดได้ภายหลัง)' : 'ปลดบล็อก ' + o.name + '?')) return;
@@ -1277,6 +1432,8 @@ function renderShop() {
     '</section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>ป้าย QR สั่งอาหาร</b><span>ลูกค้าสแกนด้วยกล้องมือถือหรือ LINE แล้วเปิดหน้าสั่งอาหารทันที · พิมพ์ขนาด A5</span></div>' +
       '<button class="btn btn-ghost" onclick="openSign()">เปิดป้าย</button></div></section>' +
+    '<section class="card"><div class="setrow"><div class="tx"><b>สรุปยอดปิดร้าน</b><span>เงินเข้า โอน / เงินสด · คืนเงิน · ที่ยังค้าง</span></div>' +
+      '<button class="btn btn-ghost" onclick="loadClosing()">' + (st.closing ? 'โหลดใหม่' : 'ดู') + '</button></div>' + closingHtml() + '</section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>ยอดย้อนหลัง</b><span>สรุปทุกวันตอนตี 5 (นับเฉพาะที่จ่ายแล้ว)</span></div>' +
       (st.hist ? '' : '<button class="btn btn-ghost" onclick="loadHistory(this)">ดู</button>') + '</div>' + histHtml() + '</section>' +
     '<p class="hint">เวลาเปิด-ปิด วันหยุด โซนจัดส่ง และจำกัดจำนวนต่อวัน แก้ใน Google Sheet (แท็บ Config, Zones, Menu)</p>' +
@@ -1305,6 +1462,31 @@ async function printSign() {
   try { await pr.querySelector('img').decode(); } catch (e) {}
   window.print();
   setTimeout(() => { pr.className = ''; }, 1000);
+}
+
+async function loadClosing(day) {
+  try {
+    const d = await api('staff_closing', { day: day || (st.closing && st.closing.day) || '' });
+    if (!d.ok) throw new Error(d.error);
+    st.closing = d; renderShop();
+  } catch (err) { toast('โหลดสรุปไม่สำเร็จ: ' + (err.message || err), 4000); }
+}
+const dayTh = d => { const dt = new Date(2000 + Number(d.slice(0, 2)), Number(d.slice(2, 4)) - 1, Number(d.slice(4, 6))); return dt.toLocaleDateString('th-TH', { weekday: 'short', day: 'numeric', month: 'short' }); };
+function closingHtml() {
+  const c = st.closing; if (!c) return '';
+  const r = (a, b, strong) => '<div class="r"><span>' + a + '</span>' + (strong ? '<b>' + b + '</b>' : '<span>' + b + '</span>') + '</div>';
+  return '<div class="closing">' +
+    '<div class="pchips">' + (c.days || [c.day]).map(d => '<button class="pchip' + (d === c.day ? ' on' : '') + '" onclick="loadClosing(\'' + d + '\')">' + esc(dayTh(d)) + '</button>').join('') + '</div>' +
+    r('ยอดขาย (จ่ายแล้ว ' + c.paidOrders + ' / ' + c.orders + ' ออเดอร์)', baht(c.sales) + ' ฿', true) +
+    '<div class="h">เงินเข้า</div>' + r('โอน', baht(c.inTransfer) + ' ฿') + r('เงินสด', baht(c.inCash) + ' ฿') +
+    '<div class="h">คืนเงิน</div>' + r('โอนคืน', baht(c.outTransfer) + ' ฿') + r('เงินสดคืน', baht(c.outCash) + ' ฿') + (c.waived ? r('ลูกค้าไม่เอาคืน', baht(c.waived) + ' ฿') : '') +
+    '<div class="net">' + r('เงินสดในลิ้นชัก (สุทธิ)', baht(c.cashNet) + ' ฿', true) + r('โอนเข้าบัญชี (สุทธิ)', baht(c.transferNet) + ' ฿', true) + '</div>' +
+    '<div class="h">ยังค้าง (ทุกวัน)</div>' +
+    r('ค้างจ่าย', c.owing.count + ' ออเดอร์ · ' + baht(c.owing.amount) + ' ฿') +
+    r('ต้องคืนลูกค้า', c.refundDue.count + ' ออเดอร์ · ' + baht(c.refundDue.amount) + ' ฿') +
+    r('โอนขาด / ขาดอีก', c.shortDue.count + ' ออเดอร์ · ' + baht(c.shortDue.amount) + ' ฿') +
+    (c.cancelled ? '<span class="hint">ยกเลิก ' + c.cancelled + ' ออเดอร์</span>' : '') +
+    '<span class="hint">เงินเข้า/คืน นับตามวันที่กดรับ/คืนเงิน · ยอดขายนับตามวันที่สั่ง</span></div>';
 }
 
 async function loadHistory(btn) {
