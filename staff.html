@@ -1138,7 +1138,7 @@ function renderMenu() {
       '<button class="opt' + (o.on ? '' : ' off') + '" aria-pressed="' + o.on + '" onclick="toggleOpt(\'' + esc(m.id) + '\',' + o.row + ')">' + esc(o.name) + (o.price ? ' +' + baht(o.price) : '') + (o.on ? '' : ' · หมด') + '</button>').join('') + '</div>').join('');
     return '<section class="card mitem' + (m.on ? '' : ' off') + '"><div class="mrow">' +
       (m.image ? '<img class="mthumb" src="' + esc(m.image) + '" alt="" loading="lazy">' : '<div class="mthumb"></div>') +
-      '<div class="mtxt"><b>' + esc(m.name) + '</b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') +
+      '<div class="mtxt"><b>' + esc(m.name) + '</b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + (m.showOnly ? ' · โชว์อย่างเดียว (ขายหน้าร้าน)' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') +
         (m.limit ? '<span' + (m.sold >= m.limit ? ' class="offlbl"' : '') + '>วันนี้ขายแล้ว ' + m.sold + '/' + m.limit + (m.sold >= m.limit ? ' · หมดแล้ววันนี้' : '') + '</span>' : '') + '</div>' +
       '<button class="sw" aria-pressed="' + m.on + '" aria-label="' + esc(m.name) + (m.on ? ' ขายอยู่' : ' ปิดขาย') + '" onclick="toggleMenu(\'' + esc(m.id) + '\')"></button></div>' +
       (opts ? '<div class="opts">' + opts + '</div>' : '') + '</section>';
