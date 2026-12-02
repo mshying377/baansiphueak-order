@@ -69,7 +69,7 @@
   .btn:disabled { opacity: .5; }
   .btn-big { min-height: 52px; font-size: 17px; border-radius: 14px; width: 100%; }
 
-  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); }
   nav.tabs button { min-height: 52px; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 13px; color: var(--muted); position: relative; }
   nav.tabs button.on { color: var(--brown); font-weight: 700; }
   nav.tabs .dot { position: absolute; top: 6px; left: 50%; margin-left: 8px; min-width: 18px; height: 18px; border-radius: 999px; background: #C62828; color: #fff; font-size: 11px; line-height: 18px; padding: 0 5px; }
@@ -201,6 +201,46 @@
   .kact .grow { flex: 1; }
   .kmv { min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid #C9A88C; background: #fff; font-size: 18px; }
   .kmv:disabled { opacity: .35; }
+  /* ขายหน้าร้าน */
+  .pchips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .pchips::-webkit-scrollbar { display: none; }
+  .pchip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #C9A88C; background: #fff; font-weight: 600; font-size: 14px; }
+  .pchip.on { background: var(--brown); color: var(--cream); border-color: var(--brown); }
+  .pgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .pitem { min-height: 84px; border-radius: 14px; border: 1px solid var(--line); background: #fff; box-shadow: 0 1px 2px rgba(43,33,26,.08); padding: 10px 12px; text-align: left; display: grid; align-content: space-between; gap: 6px; position: relative; }
+  .pitem b { font-size: 16px; line-height: 1.3; }
+  .pitem span { font-size: 15px; color: var(--brown); font-weight: 700; }
+  .pitem small { font-size: 12px; color: var(--orange); font-weight: 600; }
+  .pitem .inc { position: absolute; top: -6px; right: -6px; min-width: 26px; height: 26px; border-radius: 999px; background: var(--green); color: #fff; font-size: 14px; font-weight: 700; display: grid; place-items: center; padding: 0 6px; }
+  .pitem:disabled { background: #F3EFEA; color: var(--muted); }
+  .pitem:disabled span { color: var(--red); }
+  .pbar { position: fixed; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 9; padding: 8px 16px; }
+  .pbar button { width: 100%; max-width: 720px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-radius: 16px; border: 0; background: var(--green); color: #fff; font-size: 17px; font-weight: 700; padding: 0 18px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .pspace { height: 80px; }
+  .pgroup { display: grid; gap: 8px; }
+  .pgroup .g { font-weight: 700; font-size: 15px; }
+  .pgroup .g small { font-weight: 400; color: var(--muted); }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pp { position: relative; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid #C9A88C; background: #fff; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .pp input { position: absolute; opacity: 0; pointer-events: none; }
+  .pp:has(input:checked) { background: var(--brown); color: var(--cream); border-color: var(--brown); }
+  .pp:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .pp small { font-weight: 400; opacity: .8; }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; }
+  .stepper button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid #C9A88C; background: #fff; font-size: 20px; font-weight: 700; }
+  .stepper b { min-width: 36px; text-align: center; font-size: 18px; }
+  .pline { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EFE8DF; }
+  .pline .tx { flex: 1; min-width: 0; }
+  .pline .tx small { display: block; color: var(--muted); font-size: 13px; }
+  .pline .amt2 { font-weight: 700; min-width: 56px; text-align: right; }
+  .ptotal { display: flex; justify-content: space-between; font-size: 22px; font-weight: 700; padding-top: 6px; }
+  .change { font-size: 20px; font-weight: 700; color: var(--green); }
+  .change.short { color: var(--red); }
+  .pqr { display: grid; justify-items: center; gap: 6px; background: #fff; border-radius: 16px; padding: 12px; }
+  .pqr img { width: 240px; height: 240px; }
+  .pdone { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 24px 16px; }
+  .pdone .bigq { font-size: 64px; font-weight: 700; line-height: 1; color: var(--brown); }
+  .form .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
   #print { display: none; }
   @media print {
     @page { size: 58mm auto; margin: 2mm; }
@@ -239,6 +279,7 @@
 
   <nav class="tabs" aria-label="เมนูหลัก">
     <button data-tab="orders" class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01"/></svg>ออเดอร์<span id="navDot" class="dot hidden"></span></button>
+    <button data-tab="pos"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM7 7V4h10v3M3 12h18M10 16h4"/></svg>หน้าร้าน</button>
     <button data-tab="kitchen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16a8 8 0 0 1-16 0zM12 4v3M8 5v2M16 5v2"/></svg>ครัว<span id="kDot" class="dot hidden"></span></button>
     <button data-tab="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>เมนู</button>
     <button data-tab="shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M10 20v-5h4v5"/></svg>ร้าน</button>
@@ -246,6 +287,7 @@
 </div>
 
 <div id="detail" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="dTitle"></div>
+<div id="posSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="pTitle"></div>
 <div id="zoom" class="zoom hidden"></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="print" aria-hidden="true"></div>
@@ -381,7 +423,7 @@ async function loadOrders(first) {
     if (d.shop && d.shop.now) st.clockOff = d.shop.now - Date.now();
     setTimeout(queueScans, 0);
     // หน้าร้านมีช่องพิมพ์ — อย่าวาดทับระหว่างพิมพ์ อัปเดตแค่ตัวเลขด้านบน
-    if (st.tab === 'shop' && !first) { renderStats(); badgeOnly(); } else render();
+    if (st.tab === 'shop' && !first) { renderStats(); badgeOnly(); } else if (st.tab === 'pos' && !first) badgeOnly(); else render();
     if (st.openNo) renderDetail(false);
   } catch (err) {
     if (first) throw err;
@@ -440,6 +482,7 @@ function show(tab) {
   st.tab = tab;
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   if (tab === 'menu' && !st.menu) loadMenu();
+  if (tab === 'pos') loadPosMenu();
   render(); window.scrollTo(0, 0);
 }
 document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
@@ -449,7 +492,7 @@ function render() {
   const badge = $('shopBadge');
   if (shop) { badge.textContent = shop.open ? 'ร้านเปิดอยู่' : 'ร้านปิดอยู่'; badge.classList.toggle('closed', !shop.open); }
   $('hello').textContent = 'บ้านสีเผือก · ' + (st.name || 'หลังร้าน');
-  $('title').textContent = { orders: 'ออเดอร์วันนี้', kitchen: 'คิวครัว', menu: 'เมนู', shop: 'ร้าน' }[st.tab];
+  $('title').textContent = { orders: 'ออเดอร์วันนี้', pos: 'ขายหน้าร้าน', kitchen: 'คิวครัว', menu: 'เมนู', shop: 'ร้าน' }[st.tab];
   document.body.classList.toggle('kwide', st.tab === 'kitchen');
   kitchenDot();
   $('chips').classList.toggle('hidden', st.tab !== 'orders');
@@ -460,6 +503,7 @@ function render() {
   document.title = (todo ? '(' + todo + ') ' : '') + 'หลังร้าน · บ้านสีเผือก';
   if (st.tab === 'orders') renderOrders();
   if (st.tab === 'kitchen') renderKitchen();
+  if (st.tab === 'pos') renderPos();
   if (st.tab === 'menu') renderMenu();
   if (st.tab === 'shop') renderShop();
 }
@@ -538,6 +582,185 @@ async function setStatus(no, status, opts) {
   } finally {
     st.busy = false; render(); if (st.openNo) renderDetail(false);
   }
+}
+
+// ---------------- ขายหน้าร้าน (คิว A) ----------------
+st.pos = { menu: null, cat: 'all', cart: [], mode: 'dinein', pay: 'cash', name: '', note: '', received: '', qr: null, pick: null, done: null, sending: false };
+async function loadPosMenu() {
+  try {
+    const d = await api('staff_pos_menu');
+    if (!d.ok) throw new Error(d.error);
+    st.pos.menu = d.menu;
+    if (st.tab === 'pos') renderPos();
+  } catch (err) { toast('โหลดเมนูไม่สำเร็จ: ' + (err.message || err), 4000); }
+}
+const posTotal = () => st.pos.cart.reduce((x, l) => x + l.unit * l.qty, 0);
+const posCount = () => st.pos.cart.reduce((x, l) => x + l.qty, 0);
+function renderPos() {
+  const P = st.pos;
+  if (!P.menu) { $('view').innerHTML = '<div class="empty">กำลังโหลดเมนู…</div>'; return; }
+  const cats = [...new Set(P.menu.map(m => m.category))];
+  if (P.cat !== 'all' && !cats.includes(P.cat)) P.cat = 'all';
+  const inCart = {};
+  P.cart.forEach(l => inCart[l.id] = (inCart[l.id] || 0) + l.qty);
+  const list = P.menu.filter(m => P.cat === 'all' || m.category === P.cat);
+  let html = '<div class="pchips" role="tablist" aria-label="หมวดเมนู">' + ['all'].concat(cats).map(c =>
+    '<button class="pchip' + (P.cat === c ? ' on' : '') + '" role="tab" aria-selected="' + (P.cat === c) + '" onclick="posCat(this.dataset.c)" data-c="' + esc(c) + '">' + (c === 'all' ? 'ทั้งหมด' : esc(c)) + '</button>').join('') + '</div>';
+  html += '<div class="pgrid">' + list.map(m => {
+    const off = !m.available;
+    return '<button class="pitem" ' + (off ? 'disabled' : '') + ' onclick="posPick(\'' + esc(m.id) + '\')">' +
+      (inCart[m.id] ? '<span class="inc">' + inCart[m.id] + '</span>' : '') +
+      '<b>' + esc(m.name) + '</b>' +
+      (off ? '<span>' + (m.soldOut ? 'หมดวันนี้' : 'ปิดขาย') + '</span>' : '<span>' + baht(m.price) + ' ฿' + (m.options.length ? ' +' : '') + '</span>') +
+      (!off && m.left !== null && m.left <= 10 ? '<small>เหลือ ' + m.left + '</small>' : '') + '</button>';
+  }).join('') + '</div>';
+  if (P.cart.length) html += '<div class="pspace"></div><div class="pbar"><button onclick="posCheckout()"><span>ตะกร้า ' + posCount() + ' รายการ</span><span>' + baht(posTotal()) + ' ฿ · ชำระเงิน ›</span></button></div>';
+  $('view').innerHTML = html;
+}
+function posCat(c) { st.pos.cat = c; renderPos(); }
+function posAdd(m, options, qty) {
+  let unit = m.price; const names = [];
+  m.options.forEach(g => (options[g.group] || []).forEach(n => { const c = g.choices.find(x => x.name === n); if (c) { unit += c.price; names.push(n); } }));
+  const key = m.id + '|' + JSON.stringify(options);
+  const ex = st.pos.cart.find(l => l.key === key);
+  if (ex) ex.qty += qty; else st.pos.cart.push({ key, id: m.id, name: m.name, opt: names.join(', '), options, unit, qty });
+  st.pos.qr = null;
+}
+function posPick(id) {
+  const m = st.pos.menu.find(x => x.id === id);
+  if (!m) return;
+  if (!m.options.length) { posAdd(m, {}, 1); renderPos(); toast('+ ' + m.name, 1200); return; }
+  st.pos.pick = { id, qty: 1 };
+  renderPick();
+}
+function renderPick() {
+  const P = st.pos, m = P.menu.find(x => x.id === P.pick.id);
+  const sh = $('posSheet');
+  sh.innerHTML = '<div class="sheet-head"><button class="icon-btn" onclick="posClose()" aria-label="ปิด">✕</button><div class="t"><b id="pTitle">' + esc(m.name) + '</b><span>' + baht(m.price) + ' ฿</span></div></div>' +
+    '<div class="sheet-body">' + m.options.map((g, gi) => '<div class="pgroup"><div class="g">' + esc(g.group) + ' <small>' + (g.required ? '(เลือก 1)' : '(ไม่บังคับ)') + '</small></div><div class="pills">' +
+      g.choices.map((c, ci) => '<label class="pp"><input type="' + (g.required ? 'radio' : 'checkbox') + '" name="pg' + gi + '" value="' + esc(c.name) + '"' + (g.required && g.choices.length === 1 ? ' checked' : '') + ' onchange="pickSum()">' +
+        esc(c.name) + (c.price ? '<small>+' + baht(c.price) + '</small>' : '') + '</label>').join('') + '</div></div>').join('') +
+    '<div class="pgroup"><div class="g">จำนวน</div><div class="stepper"><button onclick="pickQty(-1)" aria-label="ลด">−</button><b id="pQty">' + P.pick.qty + '</b><button onclick="pickQty(1)" aria-label="เพิ่ม">+</button></div></div>' +
+    '<div class="err" id="pErr" style="color:var(--red);font-weight:600"></div></div>' +
+    '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="pAdd" onclick="pickAdd()">ใส่ตะกร้า</button></div>';
+  sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  pickSum();
+}
+function pickRead() {
+  const m = st.pos.menu.find(x => x.id === st.pos.pick.id), options = {};
+  m.options.forEach((g, gi) => { const v = [...document.querySelectorAll('#posSheet input[name="pg' + gi + '"]:checked')].map(x => x.value); if (v.length) options[g.group] = v; });
+  return { m, options };
+}
+function pickSum() {
+  const { m, options } = pickRead();
+  let unit = m.price;
+  m.options.forEach(g => (options[g.group] || []).forEach(n => { const c = g.choices.find(x => x.name === n); if (c) unit += c.price; }));
+  $('pAdd').textContent = 'ใส่ตะกร้า · ' + baht(unit * st.pos.pick.qty) + ' ฿';
+}
+function pickQty(d) { st.pos.pick.qty = Math.max(1, Math.min(50, st.pos.pick.qty + d)); $('pQty').textContent = st.pos.pick.qty; pickSum(); }
+function pickAdd() {
+  const { m, options } = pickRead();
+  const miss = m.options.find(g => g.required && (options[g.group] || []).length !== 1);
+  if (miss) { $('pErr').textContent = 'กรุณาเลือก ' + miss.group; return; }
+  posAdd(m, options, st.pos.pick.qty);
+  posClose(); toast('+ ' + m.name + ' ×' + st.pos.pick.qty, 1200);
+}
+function posClose() {
+  $('posSheet').classList.add('hidden'); document.body.style.overflow = '';
+  if (st.pos.done) { st.pos.done = null; }
+  if (st.tab === 'pos') renderPos();
+}
+function posCheckout() { st.pos.done = null; renderCheckout(); }
+function renderCheckout() {
+  const P = st.pos, total = posTotal(), sh = $('posSheet');
+  if (!P.cart.length) { posClose(); return; }
+  const rec = P.received === '' ? null : Number(P.received);
+  const change = rec === null ? null : rec - total;
+  const payBox = P.pay === 'cash'
+    ? '<label>รับเงินมา (บาท)<input id="pRec" type="number" inputmode="numeric" min="0" step="1" value="' + esc(P.received) + '" placeholder="เว้นว่าง = พอดี" oninput="st.pos.received=this.value;posChange()"></label>' +
+      '<div class="row2">' + [total, 100, 500, 1000].filter((v, i, a) => i === 0 || (v > total && a.indexOf(v) === i)).map((v, i) =>
+        '<button class="btn btn-ghost" onclick="posRec(' + v + ')">' + (i === 0 ? 'พอดี' : baht(v)) + '</button>').join('') + '</div>' +
+      '<div id="pChange" class="change' + (change !== null && change < 0 ? ' short' : '') + '">' + changeText(change) + '</div>'
+    : '<div class="pqr" id="pQr">' + (P.qr && P.qr.amount === total ? '<img src="' + esc(P.qr.url) + '" alt="QR พร้อมเพย์ ' + baht(total) + ' บาท"><b>' + baht(total) + ' บาท</b><span class="hint">ให้ลูกค้าสแกนจ่าย แล้วดูสลิปในมือถือลูกค้าก่อนกดรับเงิน</span>' : '<div class="spin" aria-hidden="true"></div><span class="hint">กำลังสร้าง QR…</span>') + '</div>';
+  sh.innerHTML = '<div class="sheet-head"><button class="icon-btn" onclick="posClose()" aria-label="ปิด">✕</button><div class="t"><b id="pTitle">ชำระเงิน</b><span>ขายหน้าร้าน · ได้คิว A</span></div>' +
+    '<button class="linkbtn" onclick="posClear()">ล้างตะกร้า</button></div>' +
+    '<div class="sheet-body"><div class="card items">' + P.cart.map((l, i) =>
+      '<div class="pline"><div class="tx"><b>' + esc(l.name) + '</b>' + (l.opt ? '<small>' + esc(l.opt) + '</small>' : '') + '</div>' +
+      '<div class="stepper"><button onclick="posQty(' + i + ',-1)" aria-label="ลด">−</button><b>' + l.qty + '</b><button onclick="posQty(' + i + ',1)" aria-label="เพิ่ม">+</button></div>' +
+      '<span class="amt2">' + baht(l.unit * l.qty) + '</span></div>').join('') +
+      '<div class="ptotal"><span>รวม</span><span>' + baht(total) + ' ฿</span></div></div>' +
+    '<div class="card form">' +
+      '<div class="pgroup"><div class="g">รับอาหาร</div><div class="pills">' +
+        [['dinein', 'ทานที่ร้าน'], ['pickup', 'กลับบ้าน']].map(x => '<label class="pp"><input type="radio" name="pMode" value="' + x[0] + '"' + (P.mode === x[0] ? ' checked' : '') + ' onchange="st.pos.mode=this.value">' + x[1] + '</label>').join('') + '</div></div>' +
+      '<label>ชื่อ / โต๊ะ (ไม่บังคับ)<input id="pName" value="' + esc(P.name) + '" placeholder="เช่น โต๊ะ 3 หรือ พี่เสื้อแดง" oninput="st.pos.name=this.value"></label>' +
+      '<label>หมายเหตุ (ไม่บังคับ)<input id="pNote" value="' + esc(P.note) + '" placeholder="เช่น ไม่ใส่ผัก · มารับ 12:30" oninput="st.pos.note=this.value"></label>' +
+      '<div class="pgroup"><div class="g">ชำระโดย</div><div class="pills">' +
+        [['cash', 'เงินสด'], ['transfer', 'โอน / สแกน QR']].map(x => '<label class="pp"><input type="radio" name="pPay" value="' + x[0] + '"' + (P.pay === x[0] ? ' checked' : '') + ' onchange="posPay(this.value)">' + x[1] + '</label>').join('') + '</div></div>' +
+      payBox + '</div></div>' +
+    '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="pSend" onclick="posSend()"' + (P.sending ? ' disabled' : '') + '>' + (P.sending ? 'กำลังบันทึก…' : 'รับเงินแล้ว · ส่งเข้าครัว') + '</button></div>';
+  sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  if (P.pay === 'transfer' && !(P.qr && P.qr.amount === total)) posLoadQr(total);
+}
+function changeText(c) { return c === null ? 'รับพอดี' : c < 0 ? 'ยังขาด ' + baht(-c) + ' ฿' : 'ทอน ' + baht(c) + ' ฿'; }
+function posChange() {
+  const total = posTotal(), rec = st.pos.received === '' ? null : Number(st.pos.received), c = rec === null ? null : rec - total;
+  const el = $('pChange'); if (!el) return;
+  el.textContent = changeText(c); el.classList.toggle('short', c !== null && c < 0);
+}
+function posRec(v) { st.pos.received = String(v); $('pRec').value = v; posChange(); }
+function posPay(v) { st.pos.pay = v; renderCheckout(); }
+function posQty(i, d) {
+  const l = st.pos.cart[i]; if (!l) return;
+  l.qty += d; if (l.qty <= 0) st.pos.cart.splice(i, 1);
+  st.pos.qr = null; renderCheckout();
+}
+function posClear() { if (!confirm('ล้างตะกร้าทั้งหมด?')) return; posReset(); posClose(); }
+function posReset() { Object.assign(st.pos, { cart: [], name: '', note: '', received: '', qr: null, pay: 'cash', mode: 'dinein' }); }
+async function posLoadQr(amount) {
+  try {
+    const d = await api('staff_pos_qr', { amount });
+    if (!d.ok) throw new Error(d.error);
+    st.pos.qr = { amount: d.amount, url: d.qrUrl };
+    if (!$('posSheet').classList.contains('hidden') && st.pos.pay === 'transfer' && !st.pos.done) renderCheckout();
+  } catch (err) { const b = $('pQr'); if (b) b.innerHTML = '<span class="warn">สร้าง QR ไม่สำเร็จ: ' + esc(err.message || err) + '</span>'; }
+}
+async function posSend() {
+  const P = st.pos, total = posTotal();
+  if (!P.cart.length || P.sending) return;
+  if (P.pay === 'cash' && P.received !== '' && Number(P.received) < total) { toast('รับเงินยังไม่ครบ', 3000); return; }
+  P.sending = true; renderCheckout();
+  try {
+    const d = await api('staff_pos_order', {
+      items: P.cart.map(l => ({ menuId: l.id, qty: l.qty, options: l.options })),
+      mode: P.mode, name: P.name, note: P.note, pay: P.pay, expectTotal: total,
+    });
+    if (!d.ok) throw new Error(d.error);
+    if (st.known) st.known.add(d.orderNo);          // ออเดอร์ที่เราเพิ่งขาย ไม่ต้องเด้งเตือน
+    P.done = { queue: d.queue, orderNo: d.orderNo, total: d.total, pay: d.pay, change: P.pay === 'cash' && P.received !== '' ? Number(P.received) - d.total : null,
+      lines: P.cart.map(l => ({ name: l.name, opt: l.opt, qty: l.qty, total: l.unit * l.qty })), mode: P.mode, name: P.name, note: P.note };
+    posReset();
+    renderDone();
+    loadOrders(false); loadPosMenu();
+  } catch (err) {
+    toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 5000);
+    if (/ราคาเปลี่ยน|หมด|ปิดขาย/.test(String(err.message))) loadPosMenu();
+  } finally { P.sending = false; if (!P.done && !$('posSheet').classList.contains('hidden')) renderCheckout(); }
+}
+function renderDone() {
+  const D = st.pos.done;
+  $('posSheet').innerHTML = '<div class="sheet-head"><button class="icon-btn" onclick="posClose()" aria-label="ปิด">✕</button><div class="t"><b id="pTitle">ส่งเข้าครัวแล้ว</b><span>#' + esc(D.orderNo) + '</span></div></div>' +
+    '<div class="sheet-body"><div class="card pdone"><span>เลขคิว</span><div class="bigq">' + esc(D.queue) + '</div>' +
+    '<b>' + baht(D.total) + ' ฿ · ' + esc(D.pay) + '</b>' + (D.change ? '<div class="change">ทอน ' + baht(D.change) + ' ฿</div>' : '') +
+    '<span class="hint">บอกเลขคิวนี้กับลูกค้า</span></div></div>' +
+    '<div class="sheet-foot"><button class="btn btn-ghost btn-big" onclick="posPrint()">พิมพ์ใบคิว</button><button class="btn btn-green btn-big" onclick="posClose()">ขายต่อ</button></div>';
+}
+function posPrint() {
+  const D = st.pos.done; if (!D) return;
+  $('print').innerHTML = '<h2>' + esc(D.queue) + '</h2><div>#' + esc(D.orderNo) + ' · ' + (D.mode === 'dinein' ? 'ทานที่ร้าน' : 'กลับบ้าน') + '</div>' +
+    (D.name ? '<div class="big">' + esc(D.name) + '</div>' : '') + '<hr>' +
+    D.lines.map(l => '<div class="ln"><span>' + esc(l.name) + (l.opt ? ' (' + esc(l.opt) + ')' : '') + ' ×' + l.qty + '</span><span>' + baht(l.total) + '</span></div>').join('') +
+    '<hr><div class="ln big"><span>รวม</span><span>' + baht(D.total) + '</span></div><div>ชำระ: ' + esc(D.pay) + '</div>' + (D.note ? '<hr><div>' + esc(D.note) + '</div>' : '');
+  window.print();
 }
 
 // ---------------- คิวครัว ----------------
