@@ -286,13 +286,27 @@ function openCart() {
     mode: mode ? mode.value : (saved?.lastMode || (saved?.lastDelivery ? 'delivery' : 'pickup')),
     zone: $('#cZone')?.value ?? '',
     pay: $('input[name="pay"]:checked')?.value ?? 'now',
+    time: $('#cTime')?.value ?? '',
     condiments: $('#cartSheet input[name="cond"]') ? [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value) : [],
   };
   if (atShop && !mode) keep.mode = shop.allowDineIn ? 'dinein' : 'pickup';
   if ((keep.mode === 'delivery' && (!shop.allowDelivery || atShop)) || keep.mode === 'dinein' && !shop.allowDineIn) keep.mode = 'pickup';
   keep.delivery = keep.mode === 'delivery';
-  const noteNeeded = !atShop && (shop.noteRequiredModes || []).includes(keep.mode);
-  const notePlaceholder = { pickup: 'เช่น จะไปรับประมาณ 12:30', dinein: 'เช่น จะไปถึงร้านประมาณ 12:30 มา 2 คน', delivery: 'เช่น ส่งประมาณ 17:00' }[keep.mode];
+  // เวลา: เลือกจากรายการ (ทุก 15 นาที ถึงเวลาปิดร้าน) ร้านเอาไปจัดคิวครัวได้ตรงเวลา — หมายเหตุเป็นข้อความอิสระ
+  const timeNeeded = !atShop && (shop.noteRequiredModes || []).includes(keep.mode);
+  const noteNeeded = false;
+  const notePlaceholder = { pickup: 'เช่น ไม่เผ็ด', dinein: 'เช่น มา 2 คน', delivery: 'เช่น ฝากไว้ที่ป้อม' }[keep.mode];
+  const dStart = keep.mode === 'delivery' && shop.deliveryStart ? shop.deliveryStart : '';
+  const slots = (shop.timeSlots || []).filter(t => !dStart || t >= dStart);
+  if (keep.time && !slots.includes(keep.time)) keep.time = '';
+  const timeLabel = { pickup: 'เวลาที่จะมารับ', dinein: 'เวลาที่จะมาถึงร้าน', delivery: 'เวลาที่ต้องการให้ส่ง' }[keep.mode];
+  const timePick = atShop ? '' : `
+    <label class="f" for="cTime">${timeLabel}${timeNeeded ? ' <b style="color:var(--danger)">*จำเป็น</b>' : ''}</label>
+    <select class="f" id="cTime" name="time">
+      <option value="">${timeNeeded ? 'เลือกเวลา' : 'เร็วที่สุด'}</option>
+      ${slots.map(t => `<option value="${t}" ${t === keep.time ? 'selected' : ''}>${t} น.</option>`).join('')}
+    </select>
+    ${timeNeeded && !slots.length ? '<div class="hint">ไม่มีเวลาให้เลือกแล้ว (ใกล้เวลาปิดร้าน) ติดต่อร้านในแชทได้เลย</div>' : ''}`;
   // ค่าส่ง: มีโซน → ตามโซนที่เลือก (ไม่เลือก = ร้านแจ้งค่าส่งเพิ่มทีหลัง) · ไม่มีโซน → ค่าส่งค่าเดียว
   const zones = shop.zones || [];
   const zone = zones.find(z => z.name === keep.zone);
@@ -353,9 +367,10 @@ function openCart() {
       ${zonePick}
       ${addrInput}
       ${geoPick}` : ''}
+    ${timePick}
     ${condPick}
     <label class="f" for="cNote">${noteNeeded ? 'หมายเหตุ / เวลา <b style="color:var(--danger)">*จำเป็น</b>' : 'หมายเหตุถึงร้าน (ถ้ามี)'}</label>
-    <input class="f" id="cNote" value="${esc(keep.note)}" placeholder="${esc(noteNeeded ? notePlaceholder : '')}">
+    <input class="f" id="cNote" value="${esc(keep.note)}" placeholder="${esc(notePlaceholder)}">
     ${shop.privacyNote ? `<div class="hint privacy">🔒 ${esc(shop.privacyNote)}</div>` : ''}
 
     <div class="sum">
@@ -397,9 +412,9 @@ async function submitOrder() {
   const btn = $('#submitBtn');
   const mode = $('input[name="mode"]:checked')?.value || 'pickup';
   const delivery = mode === 'delivery';
-  if (!atShop && (shop.noteRequiredModes || []).includes(mode) && !$('#cNote').value.trim()) {
-    $('#cartErr').textContent = 'กรุณากรอกหมายเหตุ บอกเวลาที่จะ' + (mode === 'dinein' ? 'มาทานที่ร้าน' : mode === 'pickup' ? 'มารับ' : 'ให้ส่ง');
-    $('#cNote').focus();
+  if (!atShop && (shop.noteRequiredModes || []).includes(mode) && !$('#cTime')?.value) {
+    $('#cartErr').textContent = 'กรุณาเลือกเวลาที่จะ' + (mode === 'dinein' ? 'มาทานที่ร้าน' : mode === 'pickup' ? 'มารับ' : 'ให้ส่ง');
+    $('#cTime')?.focus();
     return;
   }
   const body = {
@@ -413,6 +428,7 @@ async function submitOrder() {
       location: delivery ? geo : '',
       condiments: [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value),
       src: atShop ? 'shop' : '',
+      time: atShop ? '' : ($('#cTime')?.value || ''),
       payLater: atShop && $('input[name="pay"]:checked')?.value === 'later',
     },
   };
