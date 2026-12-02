@@ -219,13 +219,16 @@ async function refreshMenu() {
 }
 
 async function main() {
+  // โหลดเมนูพร้อมกับเข้าสู่ระบบ LINE (ไม่ต้องรอกัน) — ไม่ต้องใช้ตัวตนลูกค้า
+  const menuP = fetch(API_URL + '?action=menu').then(r => r.json());
+  menuP.catch(() => {});
   try {
     await liff.init({ liffId: LIFF_ID });
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-    profile = await liff.getProfile().catch(() => null);
+    const profP = liff.getProfile().catch(() => null);
     loadSaved();
-    const res = await fetch(API_URL + '?action=menu');
-    shop = await res.json();
+    shop = await menuP;
+    profile = await profP;
     renderMenu();
     // เปิดจากปุ่ม "ดูออเดอร์ของฉัน" ในแชท (liff.line.me/<id>?view=orders)
     const q = new URLSearchParams(location.search);
