@@ -308,6 +308,7 @@ const S = { WP: 'รอชำระ', WC: 'รอตรวจสลิป', PD: 
 const ST_CLASS = { [S.WP]: 'st-wp', [S.WC]: 'st-wc', [S.PD]: 'st-pd', [S.CK]: 'st-ck', [S.RD]: 'st-rd', [S.DN]: 'st-dn', [S.CN]: 'st-cn' };
 const FILTERS = [
   { id: 'check', label: 'รอตรวจสลิป', test: o => o.status === S.WC },
+  { id: 'owe', label: 'ค้างจ่าย', test: o => o.pay === 'ค้างจ่าย' && o.status !== S.CN },
   { id: 'cook', label: 'ต้องทำ', test: o => o.status === S.PD || o.status === S.CK },
   { id: 'ready', label: 'พร้อม', test: o => o.status === S.RD },
   { id: 'wait', label: 'รอโอน', test: o => o.status === S.WP },
@@ -537,6 +538,8 @@ function nextStep(o) {
   if (o.status === S.RD) return { to: S.DN, label: deliver ? 'ส่งถึงแล้ว' : 'ลูกค้ารับแล้ว', cls: 'btn-green' };
   return null;
 }
+// ค้างจ่าย: สถานะใน Sheet เป็น ชำระแล้ว (เข้าครัว) แต่ยังไม่ได้รับเงิน — แสดงให้ชัด
+function stLabel(o) { return o.pay === 'ค้างจ่าย' && o.status === S.PD ? 'รอทำ · ค้างจ่าย' : o.status; }
 function qlabel(o) { return o.queue ? o.queue : '#' + o.no; }
 function modeTag(o) { return o.mode === 'จัดส่ง' ? 'จัดส่ง' + (o.zone ? ' · ' + o.zone : '') : (o.mode === 'รับเอง' ? 'รับที่ร้าน' : o.mode); }
 function itemsLine(o) { return o.items.map(i => i.name + (i.opt ? ' (' + i.opt + ')' : '') + ' ×' + i.qty).join(' · '); }
@@ -558,10 +561,11 @@ function renderOrders() {
     else if (nx) btn = '<button class="btn ' + nx.cls + '" onclick="setStatus(\'' + o.no + '\',\'' + nx.to + '\')">' + nx.label + '</button>';
     return '<article class="card ocard' + (st.fresh.has(o.no) ? ' new' : '') + '">' +
       '<button class="open-detail" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียดออเดอร์ ' + o.no + '">' +
-      '<div class="r1"><span class="no">' + esc(qlabel(o)) + (o.queue ? '<small>#' + esc(o.no) + '</small>' : '') + '</span><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '">' + esc(o.status) + '</span></div>' +
+      '<div class="r1"><span class="no">' + esc(qlabel(o)) + (o.queue ? '<small>#' + esc(o.no) + '</small>' : '') + '</span><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '">' + esc(stLabel(o)) + '</span></div>' +
       '<div class="meta"><span class="tag">' + esc(modeTag(o)) + '</span><span>' + esc(o.name) + '</span><span>' + esc(o.time) + '</span>' +
         (o.dup ? '<span class="warn">⚠ สลิปซ้ำ</span>' : '') + (o.qrState === 'noqr' ? '<span class="flag">⚑ อ่าน QR ไม่ได้</span>' : '') +
-        (o.qrState === 'ok' && o.status === S.WC ? '<span class="okq">QR ✓</span>' : '') + (o.blocked ? '<span class="warn">บล็อกแล้ว</span>' : '') + '</div>' +
+        (o.qrState === 'ok' && o.status === S.WC ? '<span class="okq">QR ✓</span>' : '') + (o.blocked ? '<span class="warn">บล็อกแล้ว</span>' : '') +
+        (o.pay === 'ค้างจ่าย' && o.status !== S.CN ? '<span class="warn">ค้างจ่าย</span>' : '') + '</div>' +
       '<div class="what">' + esc(itemsLine(o)) + '</div>' +
       (o.mode === 'จัดส่ง' && o.address ? '<div class="addr">ส่งที่: ' + esc(o.address) + (o.map ? ' · มีพิกัด' : '') + '</div>' : '') +
       (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
@@ -851,7 +855,8 @@ function kCard(o, list, i, kind) {
     ' aria-pressed="' + !!it.done + '"><span class="bx">' + (it.done ? '✓' : '') + '</span><span>' + esc(it.name) +
     (it.opt ? '<small>' + esc(it.opt) + '</small>' : '') + '</span><span class="q">×' + it.qty + '</span></button>').join('');
   let act = '';
-  if (kind === 'ready') act = '<button class="btn btn-green btn-big grow" onclick="setStatus(\'' + o.no + '\',\'' + S.DN + '\')">ส่งแล้ว</button>';
+  if (kind === 'ready') act = '<button class="btn btn-green btn-big grow" onclick="setStatus(\'' + o.no + '\',\'' + S.DN + '\'' +
+    (o.pay === 'ค้างจ่าย' ? ',{confirm:\'' + qlabel(o) + ' ยังค้างจ่าย ' + baht(o.total) + ' บาท ส่งอาหารไปก่อนแล้วเก็บเงินทีหลัง?\'}' : '') + ')">ส่งแล้ว</button>';
   else {
     const first = i === 0, last = i === list.length - 1;
     act = (kind === 'act' ? '<button class="kmv" onclick="kMove(\'' + o.no + '\',-1)" ' + (first ? 'disabled' : '') + ' aria-label="เลื่อนขึ้น">↑</button>' +
@@ -861,7 +866,7 @@ function kCard(o, list, i, kind) {
   }
   return '<article class="card kcard ' + cls + '">' +
     '<div class="kh1"><button class="kq" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียด">' + esc(qlabel(o)) + '</button><span class="ktime">' + timeTxt + '</span></div>' +
-    '<div class="kh">' + ch + '<span class="ktag">' + esc(modeTag(o)) + '</span>' + (o.sched ? sched : '') + '<span class="ktag">' + esc(o.name) + '</span>' +
+    '<div class="kh">' + ch + '<span class="ktag">' + esc(modeTag(o)) + '</span>' + (o.pay === 'ค้างจ่าย' ? '<span class="warn">ค้างจ่าย</span>' : '') + (o.sched ? sched : '') + '<span class="ktag">' + esc(o.name) + '</span>' +
       (o.status === S.CK ? '<span class="st st-ck">กำลังทำ</span>' : '') + (o.sched ? '' : sched) + '</div>' +
     (kind === 'act' ? batchHint(list, i) : '') +
     '<div class="kitems">' + items + '</div>' +
@@ -963,11 +968,15 @@ function renderDetail(first) {
   if (o.status === S.WC) foot = '<div class="sheet-foot"><button class="btn btn-danger btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.WP + '\',{confirm:\'สลิปไม่ถูกต้อง? ออเดอร์จะกลับเป็น รอชำระ (ติดต่อลูกค้าเองทางแชทหรือโทร)\'})">สลิปไม่ถูก</button><button class="btn btn-green btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.PD + '\')">ยืนยันชำระแล้ว</button></div>';
   else if (o.status === S.WP) foot = '<div class="sheet-foot one"><button class="btn btn-green btn-big" onclick="setStatus(\'' + o.no + '\',\'' + S.PD + '\',{confirm:\'ยืนยันว่าได้รับเงิน ' + baht(o.total) + ' บาทแล้ว (ไม่มีสลิปในระบบ)?\'})">ได้รับเงินแล้ว</button></div>';
   else if (nx) foot = '<div class="sheet-foot one"><button class="btn ' + nx.cls + ' btn-big" onclick="setStatus(\'' + o.no + '\',\'' + nx.to + '\')">' + nx.label + '</button></div>';
+  const owe = o.pay === 'ค้างจ่าย' && o.status !== S.CN;
+  if (owe) foot = '<div class="sheet-foot"><button class="btn btn-ghost btn-big" onclick="payLater(\'' + o.no + '\',\'transfer\')">รับโอนแล้ว</button>' +
+    '<button class="btn btn-green btn-big" onclick="payLater(\'' + o.no + '\',\'cash\')">รับเงินสดแล้ว</button></div>';
   const canCancel = [S.WP, S.WC, S.PD, S.CK].indexOf(o.status) >= 0;
   el.innerHTML =
     '<div class="sheet-head"><button class="icon-btn" onclick="closeDetail()" aria-label="กลับ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>' +
-    '<div class="t"><b id="dTitle">' + esc(qlabel(o)) + '</b><span>' + (o.queue ? '#' + esc(o.no) + ' · ' : '') + 'สั่งเมื่อ ' + esc(o.time) + '</span></div><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '" style="margin-right:8px">' + esc(o.status) + '</span></div>' +
+    '<div class="t"><b id="dTitle">' + esc(qlabel(o)) + '</b><span>' + (o.queue ? '#' + esc(o.no) + ' · ' : '') + 'สั่งเมื่อ ' + esc(o.time) + '</span></div><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '" style="margin-right:8px">' + esc(stLabel(o)) + '</span></div>' +
     '<div class="sheet-body">' +
+    (owe ? '<div class="warnbox">ค้างจ่าย ' + baht(o.total) + ' บาท · ลูกค้าจ่ายที่เคาน์เตอร์ทีหลัง (เข้าครัวแล้ว)' + (o.slips ? '<br>ลูกค้าส่งสลิปมาแล้ว ตรวจยอดแล้วกด "รับโอนแล้ว"' : '') + '</div>' : '') +
     '<section class="card slip"><div class="slip-img">' + slipBox + '</div><div class="info"><span>ยอดที่ต้องโอน</span><strong>' + baht(o.total) + ' ฿</strong>' +
       (o.slipTime ? '<span>ส่งสลิปเมื่อ ' + esc(o.slipTime) + (o.slips > 1 ? ' (ส่งมา ' + o.slips + ' รูป)' : '') + '</span>' : '') +
       (o.slipNote ? '<span>' + esc(o.slipNote) + '</span>' : '') +
@@ -989,6 +998,17 @@ function renderDetail(first) {
     (canCancel ? '<button class="linkbtn" onclick="setStatus(\'' + o.no + '\',\'' + S.CN + '\',{confirm:\'ยกเลิก ' + qlabel(o) + ' ?\',close:true})">ยกเลิกออเดอร์นี้</button>' : '') +
     '</div>' + foot;
   if (first) { el.classList.remove('hidden'); el.scrollTop = 0; document.body.style.overflow = 'hidden'; }
+}
+async function payLater(no, pay) {
+  const o = st.orders.find(x => x.no === no); if (!o) return;
+  if (!confirm('รับ' + (pay === 'cash' ? 'เงินสด' : 'โอน') + ' ' + baht(o.total) + ' บาท ของ ' + qlabel(o) + ' แล้ว?')) return;
+  st.busy = true;
+  try {
+    const d = await api('staff_pay', { orderNo: no, pay });
+    if (!d.ok) throw new Error(d.error);
+    o.pay = d.pay; toast(qlabel(o) + ' รับเงินแล้ว (' + d.pay + ')');
+  } catch (err) { toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000); }
+  finally { st.busy = false; render(); if (st.openNo) renderDetail(false); }
 }
 async function blockCustomer(block) {
   const o = st.orders.find(x => x.no === st.openNo); if (!o) return;
