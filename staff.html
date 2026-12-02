@@ -69,9 +69,13 @@
   .btn:disabled { opacity: .5; }
   .btn-big { min-height: 52px; font-size: 17px; border-radius: 14px; width: 100%; }
 
-  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); }
   nav.tabs button { min-height: 52px; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 13px; color: var(--muted); position: relative; }
   nav.tabs button.on { color: var(--brown); font-weight: 700; }
+  .morenav { position: fixed; right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 12; background: #fff; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; display: grid; gap: 4px; min-width: 180px; }
+  .morenav button { min-height: 52px; border: 0; background: none; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 12px; font-size: 16px; font-weight: 600; color: var(--ink); }
+  .morenav button.on { background: var(--soft); color: var(--brown); }
+  .moreshade { position: fixed; inset: 0; z-index: 11; background: rgba(0,0,0,.15); }
   nav.tabs .dot { position: absolute; top: 6px; left: 50%; margin-left: 8px; min-width: 18px; height: 18px; border-radius: 999px; background: #C62828; color: #fff; font-size: 11px; line-height: 18px; padding: 0 5px; }
 
   .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
@@ -120,6 +124,15 @@
   .mtxt b { font-weight: 600; font-size: 16px; }
   .mtxt span { font-size: 13px; color: var(--muted); }
   .mitem.off { background: #F3EFEA; box-shadow: none; }
+  .medit { all: unset; cursor: pointer; flex: 1; min-width: 0; display: grid; }
+  .medit:focus-visible { outline: 2px solid var(--brown); border-radius: 6px; }
+  .medit .pen { font-weight: 400; color: var(--muted); font-size: 14px; }
+  .mphoto { display: flex; gap: 12px; align-items: center; }
+  .mphoto .pv { width: 96px; height: 96px; border-radius: 12px; background: #EDE6DC; object-fit: cover; flex: none; display: grid; place-items: center; font-size: 32px; }
+  .mchecks { display: grid; gap: 8px; }
+  .mchecks label { display: flex !important; flex-direction: row; align-items: center; gap: 10px; font-weight: 600; min-height: 40px; }
+  .mchecks input { width: 22px; height: 22px; }
+  .mchecks small { font-weight: 400; color: var(--muted); }
   .mitem.off .mtxt b { color: var(--muted); }
   .mitem.off .mtxt span.offlbl { color: var(--red); font-weight: 600; }
   .opts { border-top: 1px solid #EFE8DF; padding: 10px 14px 12px 74px; display: grid; gap: 8px; }
@@ -298,9 +311,13 @@
     <button data-tab="orders" class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01"/></svg>ออเดอร์<span id="navDot" class="dot hidden"></span></button>
     <button data-tab="pos"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM7 7V4h10v3M3 12h18M10 16h4"/></svg>หน้าร้าน</button>
     <button data-tab="kitchen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16a8 8 0 0 1-16 0zM12 4v3M8 5v2M16 5v2"/></svg>ครัว<span id="kDot" class="dot hidden"></span></button>
-    <button data-tab="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>เมนู</button>
-    <button data-tab="shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M10 20v-5h4v5"/></svg>ร้าน</button>
+    <button id="moreBtn" aria-expanded="false" aria-controls="moreNav" onclick="toggleMore()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><span id="moreLbl">เพิ่มเติม</span></button>
   </nav>
+  <div id="moreNav" class="morenav hidden" role="menu">
+    <button role="menuitem" data-tab="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>เมนู</button>
+    <button role="menuitem" data-tab="shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M10 20v-5h4v5"/></svg>ร้าน</button>
+  </div>
+  <div id="moreShade" class="moreshade hidden" onclick="toggleMore(false)"></div>
 </div>
 
 <div id="detail" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="dTitle"></div>
@@ -499,12 +516,22 @@ async function readQR(src) {
 // ---------------- render ----------------
 function show(tab) {
   st.tab = tab;
-  document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  // เมนู / ร้าน อยู่ใต้ปุ่ม "เพิ่มเติม" — ปุ่มนั้นเป็นสีเข้มและขึ้นชื่อแท็บที่เปิดอยู่
+  const inMore = tab === 'menu' || tab === 'shop';
+  $('moreBtn').classList.toggle('on', inMore);
+  $('moreLbl').textContent = inMore ? { menu: 'เมนู', shop: 'ร้าน' }[tab] : 'เพิ่มเติม';
+  toggleMore(false);
   if (tab === 'menu' && !st.menu) loadMenu();
   if (tab === 'pos') loadPosMenu();
   render(); window.scrollTo(0, 0);
 }
-document.querySelectorAll('nav.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+function toggleMore(open) {
+  const el = $('moreNav'), on = open === undefined ? el.classList.contains('hidden') : open;
+  el.classList.toggle('hidden', !on); $('moreShade').classList.toggle('hidden', !on);
+  $('moreBtn').setAttribute('aria-expanded', String(on));
+}
 
 function render() {
   const shop = st.shop;
@@ -1129,7 +1156,8 @@ function renderMenu() {
   if (!st.menu) return;
   const q = $('q').value.trim();
   const list = st.menu.filter(m => !q || m.name.indexOf(q) >= 0 || m.category.indexOf(q) >= 0);
-  let html = '<div class="hint">แตะสวิตช์เพื่อปิดเมนูที่หมด ลูกค้าจะไม่เห็นทันที · แตะตัวเลือกเพื่อปิดเฉพาะตัวเลือกนั้น</div>';
+  let html = '<button class="btn btn-brown btn-big" onclick="editMenu()">+ เพิ่มเมนูใหม่</button>' +
+    '<div class="hint">แตะสวิตช์เพื่อปิดเมนูที่หมด ลูกค้าจะไม่เห็นทันที · แตะตัวเลือกเพื่อปิดเฉพาะตัวเลือกนั้น · แตะชื่อเมนูเพื่อแก้ไข</div>';
   if (!list.length) html += '<div class="empty">ไม่พบเมนู</div>';
   html += list.map(m => {
     const groups = {};
@@ -1138,13 +1166,73 @@ function renderMenu() {
       '<button class="opt' + (o.on ? '' : ' off') + '" aria-pressed="' + o.on + '" onclick="toggleOpt(\'' + esc(m.id) + '\',' + o.row + ')">' + esc(o.name) + (o.price ? ' +' + baht(o.price) : '') + (o.on ? '' : ' · หมด') + '</button>').join('') + '</div>').join('');
     return '<section class="card mitem' + (m.on ? '' : ' off') + '"><div class="mrow">' +
       (m.image ? '<img class="mthumb" src="' + esc(m.image) + '" alt="" loading="lazy">' : '<div class="mthumb"></div>') +
-      '<div class="mtxt"><b>' + esc(m.name) + '</b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + (m.showOnly ? ' · โชว์อย่างเดียว (ขายหน้าร้าน)' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') +
-        (m.limit ? '<span' + (m.sold >= m.limit ? ' class="offlbl"' : '') + '>วันนี้ขายแล้ว ' + m.sold + '/' + m.limit + (m.sold >= m.limit ? ' · หมดแล้ววันนี้' : '') + '</span>' : '') + '</div>' +
+      '<button class="mtxt medit" onclick="editMenu(\'' + esc(m.id) + '\')" aria-label="แก้ไข ' + esc(m.name) + '"><b>' + esc(m.name) + ' <span class="pen">✎</span></b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + (m.showOnly ? ' · โชว์อย่างเดียว (ขายหน้าร้าน)' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') +
+        (m.limit ? '<span' + (m.sold >= m.limit ? ' class="offlbl"' : '') + '>วันนี้ขายแล้ว ' + m.sold + '/' + m.limit + (m.sold >= m.limit ? ' · หมดแล้ววันนี้' : '') + '</span>' : '') + '</button>' +
       '<button class="sw" aria-pressed="' + m.on + '" aria-label="' + esc(m.name) + (m.on ? ' ขายอยู่' : ' ปิดขาย') + '" onclick="toggleMenu(\'' + esc(m.id) + '\')"></button></div>' +
       (opts ? '<div class="opts">' + opts + '</div>' : '') + '</section>';
   }).join('');
   $('view').innerHTML = html;
 }
+// ---------------- เพิ่ม / แก้เมนู ----------------
+st.medit = null;
+function editMenu(id) {
+  const m = id ? st.menu.find(x => x.id === id) : null;
+  st.medit = { id: m ? m.id : '', image: null, preview: m && m.image ? m.image : '' };
+  const cats = [...new Set(st.menu.map(x => x.category).filter(Boolean))];
+  const sh = $('posSheet');
+  sh.innerHTML = '<div class="sheet-head"><button class="icon-btn" onclick="closeSign()" aria-label="ปิด">✕</button><div class="t"><b id="pTitle">' + (m ? 'แก้เมนู ' + esc(m.id) : 'เพิ่มเมนูใหม่') + '</b><span>บันทึกแล้วลูกค้าเห็นทันที</span></div></div>' +
+    '<div class="sheet-body"><div class="card form">' +
+      '<div class="mphoto"><div id="mPv">' + (st.medit.preview ? '<img class="pv" src="' + esc(st.medit.preview) + '" alt="">' : '<div class="pv">📷</div>') + '</div>' +
+        '<label class="btn btn-ghost" style="display:inline-flex">ถ่าย / เลือกรูป<input id="mImg" type="file" accept="image/*" hidden onchange="menuPhoto(this)"></label></div>' +
+      '<label>ชื่อเมนู *<input id="mName" value="' + esc(m ? m.name : '') + '" placeholder="เช่น ข้าวกะเพราหมู"></label>' +
+      '<label>หมวด<input id="mCat" list="mCats" value="' + esc(m ? m.category : '') + '" placeholder="เช่น ข้าว / เส้น / เมนูเช้า"><datalist id="mCats">' + cats.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></label>' +
+      '<label>ราคา (บาท) *<input id="mPrice" type="number" inputmode="decimal" min="0" step="1" value="' + (m ? m.price : '') + '"></label>' +
+      '<label>รายละเอียด<textarea id="mDesc" rows="2" placeholder="เช่น เผ็ดกลาง · 7:00–10:00">' + esc(m ? m.desc || '' : '') + '</textarea></label>' +
+      '<label>จำกัดต่อวัน<input id="mLimit" type="number" inputmode="numeric" min="1" step="1" value="' + (m && m.limit ? m.limit : '') + '" placeholder="เว้นว่าง = ไม่จำกัด"></label>' +
+      '<div class="mchecks">' +
+        '<label><input id="mOn" type="checkbox"' + (!m || m.on ? ' checked' : '') + '>พร้อมขาย</label>' +
+        '<label><input id="mRec" type="checkbox"' + (m && m.recommended ? ' checked' : '') + '>เมนูแนะนำ ⭐</label>' +
+        '<label><input id="mShow" type="checkbox"' + (m && m.showOnly ? ' checked' : '') + '><span>โชว์อย่างเดียว <small>(ไม่รับสั่งออนไลน์ ขายหน้าร้าน)</small></span></label>' +
+      '</div>' +
+      (m && m.options.length ? '<span class="hint">ตัวเลือก (เช่น หมู / ไก่ / ไข่ดาว) แก้ใน Google Sheet แท็บ Options</span>' : '<span class="hint">ถ้าเมนูนี้มีตัวเลือก (เช่น หมู / ไก่) เพิ่มใน Google Sheet แท็บ Options</span>') +
+    '</div></div>' +
+    '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="mSave" onclick="saveMenuItem()">บันทึกเมนู</button></div>';
+  sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+}
+/** ย่อรูปในเครื่องก่อนส่ง (ด้านยาวสุด 1000px, JPEG) */
+function menuPhoto(input) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const sc = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    st.medit.image = c.toDataURL('image/jpeg', 0.82);
+    $('mPv').innerHTML = '<img class="pv" src="' + st.medit.image + '" alt="">';
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => toast('เปิดรูปนี้ไม่ได้ ลองรูปอื่น', 3000);
+  img.src = url;
+}
+async function saveMenuItem() {
+  const item = {
+    id: st.medit.id, name: $('mName').value.trim(), category: $('mCat').value.trim(), price: $('mPrice').value,
+    desc: $('mDesc').value.trim(), limit: $('mLimit').value.trim(),
+    on: $('mOn').checked, recommended: $('mRec').checked, showOnly: $('mShow').checked,
+  };
+  if (!item.name) { toast('กรุณาใส่ชื่อเมนู', 3000); $('mName').focus(); return; }
+  if (item.price === '' || Number(item.price) < 0) { toast('กรุณาใส่ราคา', 3000); $('mPrice').focus(); return; }
+  const btn = $('mSave'); btn.disabled = true; btn.textContent = st.medit.image ? 'กำลังอัปโหลดรูป…' : 'กำลังบันทึก…';
+  try {
+    const d = await api('staff_menu_save', { item, image: st.medit.image || undefined });
+    if (!d.ok) throw new Error(d.error);
+    toast((item.id ? 'แก้ ' : 'เพิ่ม ') + item.name + ' แล้ว (' + d.id + ')');
+    closeSign(); st.pos.menu = null; loadMenu();
+  } catch (err) {
+    toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 5000); btn.disabled = false; btn.textContent = 'บันทึกเมนู';
+  }
+}
+
 async function toggleMenu(id) {
   const m = st.menu.find(x => x.id === id); m.on = !m.on; renderMenu();
   const d = await api('staff_toggle', { kind: 'menu', id, on: m.on }).catch(e => ({ ok: false, error: e.message }));
