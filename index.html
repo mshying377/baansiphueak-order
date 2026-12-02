@@ -101,6 +101,7 @@
   .privacy { margin-top: 10px; line-height: 1.5; }
   .banner.info { background: #eaf4ff; color: #0b4a7a; white-space: pre-line; }
   .notice { margin-top: 6px; color: #0b4a7a; }
+  .qno { display: inline-block; background: var(--green); color: #fff; border-radius: 8px; padding: 0 8px; }
   .left { font-size: 12px; font-weight: 600; color: #b3261e; background: #fdecea; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
   .geo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .geo button { border: 1px solid var(--line); background: var(--card); border-radius: 10px; min-height: 40px; padding: 0 12px; font-size: 14px; }
@@ -416,7 +417,8 @@ async function showDone(o) {
   const el = $('#done');
   el.hidden = false;
   el.innerHTML = `
-    <h3>สั่งสำเร็จ · ออเดอร์ #${esc(o.orderNo)}</h3>
+    <h3>สั่งสำเร็จ${o.queue ? ` · คิว <span class="qno">${esc(o.queue)}</span>` : ` · ออเดอร์ #${esc(o.orderNo)}`}</h3>
+    ${o.queue ? `<div class="hint">เลขออเดอร์ #${esc(o.orderNo)} · แจ้งเลขคิวนี้ตอนมารับ/ทานที่ร้าน</div>` : ''}
     <div class="hint">ยอดที่ต้องโอน</div>
     <div class="amt">${baht(o.total)}</div>
     <img src="${esc(o.qrUrl)}" alt="PromptPay QR">
@@ -433,7 +435,7 @@ async function showDone(o) {
   // ส่งข้อความในนามลูกค้า → บอทตอบสรุปออเดอร์ + QR ในแชท (ใช้ reply ไม่เสียโควตา push)
   // (ทำได้เฉพาะเมื่อเปิดจากในแชทของร้าน ถ้าไม่ได้ ลูกค้ายังเห็น QR ในหน้านี้อยู่ดี)
   if (liff.isInClient()) {
-    await liff.sendMessages([{ type: 'text', text: 'ยืนยันออเดอร์ #' + o.orderNo }]).catch(() => {});
+    await liff.sendMessages([{ type: 'text', text: 'ยืนยันออเดอร์ ' + (o.queue ? 'คิว ' + o.queue + ' ' : '') + '#' + o.orderNo }]).catch(() => {});
   }
   $('#backChat').onclick = () => liff.isInClient() ? liff.closeWindow() : location.reload();
 }
@@ -468,7 +470,7 @@ async function openOrders() {
   }
   list.innerHTML = myOrders.length ? myOrders.map((o, i) => `
     <button class="ocard" data-i="${i}">
-      <div class="row1"><span class="no">#${esc(o.no)}</span><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
+      <div class="row1"><span class="no">${o.queue ? 'คิว ' + esc(o.queue) : '#' + esc(o.no)}</span><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
       <div class="what">${esc(o.items.map(it => it.name + ' x' + it.qty).join(', '))}</div>
       <div class="row1"><span class="sub">${esc(o.time)} · ${esc(o.status)}</span><span class="amt2">${baht(o.total)}</span></div>
     </button>`).join('') : '<div class="empty">ยังไม่มีออเดอร์<br><br><button class="btn" id="goMenu">ไปสั่งอาหาร</button></div>';
@@ -491,7 +493,7 @@ function openOrder(o) {
   ];
   el.innerHTML = `
     <button class="close" data-close>×</button>
-    <h3>ออเดอร์ #${esc(o.no)}</h3>
+    <h3>${o.queue ? 'คิว ' + esc(o.queue) + ' <small style="font-weight:400;color:var(--muted);font-size:13px">#' + esc(o.no) + '</small>' : 'ออเดอร์ #' + esc(o.no)}</h3>
     <div class="hint">${esc(o.time)} · ${o.delivery ? 'จัดส่ง' + (o.zone ? ' (' + esc(o.zone) + ')' : '') : esc(o.modeLabel || 'รับที่ร้าน')}</div>
     <div style="margin-top:8px"><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
     ${o.pay === 'cancel' ? '<div class="banner">ออเดอร์นี้ถูกยกเลิก หากมีข้อสงสัยพิมพ์สอบถามร้านในแชทได้เลย</div>' : `
