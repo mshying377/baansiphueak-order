@@ -1070,6 +1070,15 @@ function renderShop() {
       sw('shop_open', 'เปิดรับออเดอร์', esc('อัตโนมัติ ' + s.hours + (s.closed_days ? ' · หยุด' + s.closed_days : '')) + (s.shop_open && !s.open ? '<br>ตอนนี้ปิดตามเวลา' : '')) +
       sw('allow_delivery', 'จัดส่ง', '') + sw('allow_dine_in', 'ทานที่ร้าน', '') +
     '</section>' +
+    '<section class="card form"><b>เวลาเปิด-ปิดรับออเดอร์</b>' +
+      '<div class="row2"><label style="flex:1">เปิด<input id="fOpen" type="time" value="' + esc(s.open_time || '') + '"></label>' +
+      '<label style="flex:1">ปิด<input id="fClose" type="time" value="' + esc(s.close_time || '') + '"></label></div>' +
+      '<div class="pgroup"><div class="g">วันหยุดประจำ <small>(กดเลือกวันที่หยุด)</small></div><div class="pills">' +
+        ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'].map((d, i) => '<label class="pp"><input type="checkbox" name="fDay" value="' + (i + 1) + '"' +
+          ((s.closed_day_nums || []).includes(i + 1) ? ' checked' : '') + '>' + d + '</label>').join('') + '</div></div>' +
+      '<span class="hint">ปิดดึกข้ามคืนได้ เช่น เปิด 17:00 ปิด 02:00 · เว้นว่างทั้งสองช่อง = ไม่ปิดอัตโนมัติ (ใช้สวิตช์ด้านบนเปิด-ปิดเอง)</span>' +
+      '<button class="btn btn-brown btn-big" onclick="saveHours(this)">บันทึกเวลา</button>' +
+    '</section>' +
     '<section class="card form">' +
       '<label>ประกาศหน้าเมนู<textarea id="fAnn" rows="2" placeholder="เว้นว่าง = ไม่แสดง">' + esc(s.announcement) + '</textarea></label>' +
       '<label>ข้อความตอนปิดร้าน<input id="fClosed" type="text" value="' + esc(s.closed_message) + '"></label>' +
@@ -1135,6 +1144,23 @@ async function toggleCfg(key) {
   const d = await api('staff_config', { key, value: v }).catch(e => ({ ok: false, error: e.message }));
   if (!d.ok) { st.shop[key] = !v; toast('บันทึกไม่สำเร็จ: ' + d.error, 4000); } else { st.shop = d.shop; toast('บันทึกแล้ว'); }
   render();
+}
+async function saveHours(btn) {
+  const open = $('fOpen').value, close = $('fClose').value;
+  if (!!open !== !!close) { toast('ใส่ทั้งเวลาเปิดและเวลาปิด หรือเว้นว่างทั้งสองช่อง', 4000); return; }
+  if (open && open === close) { toast('เวลาเปิดกับปิดต้องไม่เท่ากัน', 4000); return; }
+  const days = [...document.querySelectorAll('input[name="fDay"]:checked')].map(x => Number(x.value));
+  if (days.length === 7) { toast('เลือกหยุดครบ 7 วันไม่ได้ ถ้าจะปิดร้านใช้สวิตช์ "เปิดรับออเดอร์"', 4000); return; }
+  btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  try {
+    for (const [key, value] of [['open_time', open], ['close_time', close], ['closed_days', days]]) {
+      const d = await api('staff_config', { key, value });
+      if (!d.ok) throw new Error(d.error);
+      st.shop = d.shop;
+    }
+    toast('บันทึกเวลาแล้ว · ตอนนี้' + (st.shop.open ? 'เปิดรับออเดอร์' : 'ปิดรับออเดอร์'));
+    renderShop(); badgeOnly();
+  } catch (err) { toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000); btn.disabled = false; btn.textContent = 'บันทึกเวลา'; }
 }
 async function saveTexts(btn) {
   btn.disabled = true;
