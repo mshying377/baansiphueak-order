@@ -33,6 +33,7 @@
   .badge.checking { background: #fff4e5; color: #8a4b00; }
   .badge.paid { background: #e6f7ec; color: #05813a; }
   .badge.cancel { background: #ececef; color: #6e6e73; }
+  .badge.later { background: #fff4e5; color: #8a4b00; }
   .tl { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 0; }
   .tl li { position: relative; padding: 0 0 12px 26px; font-size: 14px; color: var(--muted); }
   .tl li::before { content: ''; position: absolute; left: 4px; top: 5px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--line); background: var(--card); }
@@ -284,6 +285,7 @@ function openCart() {
     // วิธีรับ: pickup = รับที่ร้าน · dinein = ทานที่ร้าน · delivery = จัดส่ง (ค่าเริ่มต้น = ครั้งล่าสุดของลูกค้า)
     mode: mode ? mode.value : (saved?.lastMode || (saved?.lastDelivery ? 'delivery' : 'pickup')),
     zone: $('#cZone')?.value ?? '',
+    pay: $('input[name="pay"]:checked')?.value ?? 'now',
     condiments: $('#cartSheet input[name="cond"]') ? [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value) : [],
   };
   if (atShop && !mode) keep.mode = shop.allowDineIn ? 'dinein' : 'pickup';
@@ -334,7 +336,13 @@ function openCart() {
         ${shop.allowDineIn ? `<label><input type="radio" name="mode" value="dinein" ${keep.mode === 'dinein' ? 'checked' : ''}>ทานที่ร้าน</label>` : ''}
         <label><input type="radio" name="mode" value="pickup" ${keep.mode === 'pickup' ? 'checked' : ''}>ซื้อกลับบ้าน</label>
       </div>
-      <div class="hint">สั่งจากที่ร้าน · ทำให้ตามคิว ไม่ต้องบอกเวลา</div>` : shop.allowDelivery || shop.allowDineIn ? `
+      <div class="hint">สั่งจากที่ร้าน · ทำให้ตามคิว ไม่ต้องบอกเวลา</div>
+      <label class="f">ชำระเงิน</label>
+      <div class="seg">
+        <label><input type="radio" name="pay" value="now" ${keep.pay !== 'later' ? 'checked' : ''}>โอนตอนนี้</label>
+        <label><input type="radio" name="pay" value="later" ${keep.pay === 'later' ? 'checked' : ''}>จ่ายทีหลังที่เคาน์เตอร์</label>
+      </div>
+      ${keep.pay === 'later' ? '<div class="hint">ร้านเริ่มทำให้เลย จ่ายเงินสดหรือสแกนจ่ายที่เคาน์เตอร์ก่อนกลับ</div>' : ''}` : shop.allowDelivery || shop.allowDineIn ? `
       <label class="f">รับอาหาร</label>
       <div class="seg">
         <label><input type="radio" name="mode" value="pickup" ${keep.mode === 'pickup' ? 'checked' : ''}>รับที่ร้าน</label>
@@ -372,7 +380,7 @@ function openCart() {
       openCart();
     }
   };
-  el.onchange = e => { if (e.target.name === 'mode' || e.target.name === 'zone') openCart(); };
+  el.onchange = e => { if (e.target.name === 'mode' || e.target.name === 'zone' || e.target.name === 'pay') openCart(); };
   $('#submitBtn').onclick = submitOrder;
   openSheet(el);
 }
@@ -405,6 +413,7 @@ async function submitOrder() {
       location: delivery ? geo : '',
       condiments: [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value),
       src: atShop ? 'shop' : '',
+      payLater: atShop && $('input[name="pay"]:checked')?.value === 'later',
     },
   };
   btn.disabled = true; btn.textContent = 'กำลังส่งออเดอร์…'; $('#cartErr').textContent = '';
@@ -429,10 +438,14 @@ async function showDone(o) {
   el.innerHTML = `
     <h3>สั่งสำเร็จ${o.queue ? ` · คิว <span class="qno">${esc(o.queue)}</span>` : ` · ออเดอร์ #${esc(o.orderNo)}`}</h3>
     ${o.queue ? `<div class="hint">เลขออเดอร์ #${esc(o.orderNo)} · แจ้งเลขคิวนี้ตอนมารับ/ทานที่ร้าน</div>` : ''}
-    <div class="hint">ยอดที่ต้องโอน</div>
+    ${o.payLater ? `<div class="hint">ร้านเริ่มทำให้แล้ว · ยอดที่ต้องจ่าย</div>
     <div class="amt">${baht(o.total)}</div>
-    <img src="${esc(o.qrUrl)}" alt="PromptPay QR">
-    <ol>
+    <div class="hint"><b>จ่ายที่เคาน์เตอร์ได้เลย</b> (เงินสดหรือสแกนจ่าย) บอกเลขคิวกับพนักงาน<br>หรือจะโอนตาม QR นี้ แล้วส่งรูปสลิปในแชทก็ได้</div>
+    <img src="${esc(o.qrUrl)}" alt="PromptPay QR" style="max-width:200px">
+    ` : `<div class="hint">ยอดที่ต้องโอน</div>
+    <div class="amt">${baht(o.total)}</div>
+    <img src="${esc(o.qrUrl)}" alt="PromptPay QR">`}
+    <ol ${o.payLater ? 'hidden' : ''}>
       <li>สแกน QR หรือกดค้างที่รูปเพื่อบันทึก แล้วโอนผ่านแอปธนาคาร</li>
       <li>โอนยอด <b>${baht(o.total)}</b> ให้ตรงทุกสตางค์</li>
       <li>ส่งรูป<b>สลิปโอนเงิน</b>ในแชท LINE ของร้าน</li>
@@ -451,7 +464,7 @@ async function showDone(o) {
 }
 
 // ===== ออเดอร์ของฉัน =====
-const PAY_LABEL = { unpaid: 'ยังไม่จ่าย', checking: 'รอร้านตรวจสลิป', paid: 'จ่ายแล้ว', cancel: 'ยกเลิก' };
+const PAY_LABEL = { unpaid: 'ยังไม่จ่าย', checking: 'รอร้านตรวจสลิป', paid: 'จ่ายแล้ว', cancel: 'ยกเลิก', later: 'จ่ายที่เคาน์เตอร์' };
 const FLOW = ['รอชำระ', 'รอตรวจสลิป', 'ชำระแล้ว', 'กำลังทำ', 'พร้อมรับ/กำลังส่ง', 'เสร็จสิ้น'];
 let myOrders = [];
 
