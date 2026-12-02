@@ -168,7 +168,7 @@ let geo = '';         // "lat,lng" จากปุ่มแชร์ตำแห
 let atShop = false;   // เปิดจากป้าย QR ที่ร้าน (?src=shop) → ทานที่ร้าน / ซื้อกลับบ้าน เท่านั้น ไม่ต้องบอกเวลา
 
 // ===== เมนูเปลี่ยนระหว่างลูกค้าเลือก (ร้านปิดเมนู / ตัวเลือกหมด / ร้านปิด) =====
-// เช็กกับร้านทุก 30 วินาที + ตอนเปิดตะกร้า + ก่อนกดสั่ง → แจ้งลูกค้า และล็อกปุ่มสั่งจนกว่าจะลบรายการที่หมด
+// เช็กกับร้านตอนกดสั่ง → แจ้งลูกค้า และล็อกปุ่มสั่งจนกว่าจะลบรายการที่หมด
 let refreshing = null;
 function flash(msg) {
   let el = $('#flash');
@@ -217,8 +217,6 @@ async function refreshMenu() {
   })();
   return refreshing;
 }
-setInterval(() => { if (!document.hidden && shop) refreshMenu(); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && shop) refreshMenu(); });
 
 async function main() {
   try {
@@ -345,7 +343,7 @@ function renderCartBar() {
   $('#cartCount').textContent = n;
   $('#cartTotal').textContent = baht(foodTotal());
 }
-$('#openCart').onclick = () => { openCart(); refreshMenu(); };
+$('#openCart').onclick = () => openCart();
 
 function openCart() {
   const el = $('#cartSheet');
