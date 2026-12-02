@@ -1083,7 +1083,7 @@ function renderShop() {
     '<p class="hint">เข้าใช้เป็น ' + esc(st.name) + ' · ' + (st.soundOn ? 'เสียงเตือนเปิดอยู่' : 'เสียงเตือนปิดอยู่') + '</p>';
 }
 // ---------------- ป้าย QR สั่งอาหาร (ติดเคาน์เตอร์ / โต๊ะ) ----------------
-const ORDER_URL = 'https://liff.line.me/' + LIFF_ID;
+const ORDER_URL = 'https://liff.line.me/' + LIFF_ID + '?src=shop';   // src=shop → ทานที่ร้าน / ซื้อกลับบ้าน ไม่ต้องบอกเวลา
 function signHtml() {
   const qr = 'https://quickchart.io/qr?size=800&margin=2&ecLevel=M&text=' + encodeURIComponent(ORDER_URL);
   return '<h2>บ้านสีเผือก</h2><div class="big">สแกนสั่งอาหารได้เลย</div>' +
