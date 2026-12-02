@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <style>
   :root {
     --brown: #6B3F22; --brown-dark: #4A2A15; --cream: #FFF8EE; --bg: #FBF8F3; --ink: #2B211A; --muted: #6E6259;
@@ -148,6 +149,10 @@
   .form textarea { resize: vertical; min-height: 64px; }
   .hint { font-size: 13px; color: var(--muted); }
 
+  .flag { background: #FFF1D6; color: #7A4A00; font-weight: 700; border-radius: 6px; padding: 2px 8px; }
+  .okq { color: var(--green); font-weight: 600; font-size: 13px; }
+  .flagbox { background: #FFF1D6; color: #7A4A00; border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
+  .ocard .no small { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 6px; }
   .warn { background: var(--red-bg); color: var(--red); font-weight: 700; border-radius: 6px; padding: 2px 8px; }
   .warnbox { background: var(--red-bg); color: var(--red); border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: 14px; }
   .actions-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
@@ -329,13 +334,63 @@ async function loadOrders(first) {
       else if (newSlips.length) alertNew(newSlips.length, 'สลิปใหม่');
     }
     st.known = nos; st.waitSeen = waiting;
+    // เก็บผลอ่าน QR ที่เพิ่งได้ (เผื่อ server ยังส่งค่าเก่ามา)
+    d.orders.forEach(o => { const p = st.orders.find(x => x.no === o.no); if (p && p.qrState && !o.qrState && p.slipId === o.slipId) { o.qrState = p.qrState; o.qrNote = p.qrNote; o.dup = o.dup || p.dup; } });
     st.orders = d.orders; st.shop = d.shop; st.name = d.me || st.name;
+    setTimeout(queueScans, 0);
     // หน้าร้านมีช่องพิมพ์ — อย่าวาดทับระหว่างพิมพ์ อัปเดตแค่ตัวเลขด้านบน
     if (st.tab === 'shop' && !first) { renderStats(); badgeOnly(); } else render();
     if (st.openNo) renderDetail(false);
   } catch (err) {
     if (first) throw err;
   }
+}
+
+// ---------------- อ่าน QR ในสลิป (ในเครื่องนี้ ไม่ส่งรูปไปที่อื่น) → สมุดสลิปกันสลิปซ้ำ ----------------
+st.scanned = new Set(); st.scanQ = []; st.scanning = false;
+function queueScans() {
+  st.orders.filter(o => o.slips && o.slipId && !o.qrState && !st.scanned.has(o.slipId) && o.status !== S.CN && o.status !== S.DN)
+    .forEach(o => { st.scanned.add(o.slipId); st.scanQ.push(o.no); });
+  runScans();
+}
+async function runScans() {
+  if (st.scanning) return;
+  st.scanning = true;
+  while (st.scanQ.length) {
+    const no = st.scanQ.shift();
+    try {
+      const d = await api('staff_slip', { orderNo: no });
+      if (!d.ok || !d.slipId || d.qrState) continue;
+      const qr = d.image ? await readQR(d.image) : '';
+      if (qr === null) continue;                 // โหลดตัวอ่าน QR ไม่ได้ — ไม่ติดธงผิด ๆ
+      const r = await api('staff_slipqr', { slipId: d.slipId, qr });
+      const o = st.orders.find(x => x.no === no);
+      if (o && r.ok) {
+        o.qrState = r.state; o.qrNote = r.note; o.dup = o.dup || r.state === 'dup';
+        if (r.state === 'dup') { beep(2); toast('⚠ สลิปซ้ำ ' + qlabel(o), 6000); }
+        render(); if (st.openNo === no) renderDetail(false);
+      }
+    } catch (e) { /* ลองใหม่รอบหน้าไม่ได้ เพราะ scanned แล้ว — ดูเองในรายละเอียด */ }
+  }
+  st.scanning = false;
+}
+async function readQR(src) {
+  if (typeof jsQR !== 'function') return null;
+  const img = new Image();
+  img.src = src;
+  try { await img.decode(); } catch (e) { return ''; }
+  const big = Math.max(img.naturalWidth, img.naturalHeight);
+  for (const max of [1600, 1000, 2400]) {
+    const sc = Math.min(1, max / big);
+    const w = Math.round(img.naturalWidth * sc), h = Math.round(img.naturalHeight * sc);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, w, h);
+    const code = jsQR(g.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
+    if (code && code.data) return code.data;
+    if (sc === 1) break;
+  }
+  return '';
 }
 
 // ---------------- render ----------------
@@ -384,6 +439,7 @@ function nextStep(o) {
   if (o.status === S.RD) return { to: S.DN, label: deliver ? 'ส่งถึงแล้ว' : 'ลูกค้ารับแล้ว', cls: 'btn-green' };
   return null;
 }
+function qlabel(o) { return o.queue ? o.queue : '#' + o.no; }
 function modeTag(o) { return o.mode === 'จัดส่ง' ? 'จัดส่ง' + (o.zone ? ' · ' + o.zone : '') : (o.mode === 'รับเอง' ? 'รับที่ร้าน' : o.mode); }
 function itemsLine(o) { return o.items.map(i => i.name + (i.opt ? ' (' + i.opt + ')' : '') + ' ×' + i.qty).join(' · '); }
 
@@ -404,9 +460,10 @@ function renderOrders() {
     else if (nx) btn = '<button class="btn ' + nx.cls + '" onclick="setStatus(\'' + o.no + '\',\'' + nx.to + '\')">' + nx.label + '</button>';
     return '<article class="card ocard' + (st.fresh.has(o.no) ? ' new' : '') + '">' +
       '<button class="open-detail" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียดออเดอร์ ' + o.no + '">' +
-      '<div class="r1"><span class="no">#' + esc(o.no) + '</span><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '">' + esc(o.status) + '</span></div>' +
+      '<div class="r1"><span class="no">' + esc(qlabel(o)) + (o.queue ? '<small>#' + esc(o.no) + '</small>' : '') + '</span><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '">' + esc(o.status) + '</span></div>' +
       '<div class="meta"><span class="tag">' + esc(modeTag(o)) + '</span><span>' + esc(o.name) + '</span><span>' + esc(o.time) + '</span>' +
-        (o.dup ? '<span class="warn">⚠ สลิปซ้ำ</span>' : '') + (o.blocked ? '<span class="warn">บล็อกแล้ว</span>' : '') + '</div>' +
+        (o.dup ? '<span class="warn">⚠ สลิปซ้ำ</span>' : '') + (o.qrState === 'noqr' ? '<span class="flag">⚑ อ่าน QR ไม่ได้</span>' : '') +
+        (o.qrState === 'ok' && o.status === S.WC ? '<span class="okq">QR ✓</span>' : '') + (o.blocked ? '<span class="warn">บล็อกแล้ว</span>' : '') + '</div>' +
       '<div class="what">' + esc(itemsLine(o)) + '</div>' +
       (o.mode === 'จัดส่ง' && o.address ? '<div class="addr">ส่งที่: ' + esc(o.address) + (o.map ? ' · มีพิกัด' : '') + '</div>' : '') +
       (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
@@ -427,7 +484,7 @@ async function setStatus(no, status, opts) {
   try {
     const d = await api('staff_status', { orderNo: no, status });
     if (!d.ok) throw new Error(d.error);
-    toast('#' + no + ' → ' + status);
+    toast((o ? qlabel(o) : '#' + no) + ' → ' + status);
     if (opts.close) closeDetail();
   } catch (err) {
     if (o) o.status = prev;
@@ -469,13 +526,14 @@ function renderDetail(first) {
   const canCancel = [S.WP, S.WC, S.PD, S.CK].indexOf(o.status) >= 0;
   el.innerHTML =
     '<div class="sheet-head"><button class="icon-btn" onclick="closeDetail()" aria-label="กลับ"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>' +
-    '<div class="t"><b id="dTitle">#' + esc(o.no) + '</b><span>สั่งเมื่อ ' + esc(o.time) + '</span></div><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '" style="margin-right:8px">' + esc(o.status) + '</span></div>' +
+    '<div class="t"><b id="dTitle">' + esc(qlabel(o)) + '</b><span>' + (o.queue ? '#' + esc(o.no) + ' · ' : '') + 'สั่งเมื่อ ' + esc(o.time) + '</span></div><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '" style="margin-right:8px">' + esc(o.status) + '</span></div>' +
     '<div class="sheet-body">' +
     '<section class="card slip"><div class="slip-img">' + slipBox + '</div><div class="info"><span>ยอดที่ต้องโอน</span><strong>' + baht(o.total) + ' ฿</strong>' +
       (o.slipTime ? '<span>ส่งสลิปเมื่อ ' + esc(o.slipTime) + (o.slips > 1 ? ' (ส่งมา ' + o.slips + ' รูป)' : '') + '</span>' : '') +
-      (o.slipNote && !o.dup ? '<span>' + esc(o.slipNote) + '</span>' : '') +
+      (o.slipNote ? '<span>' + esc(o.slipNote) + '</span>' : '') +
       (o.status === S.WC ? '<span>เทียบยอดในสลิปกับยอดนี้ก่อนกดยืนยัน</span>' : '') + '</div></section>' +
-    (o.dup ? '<div class="warnbox">' + esc(o.slipNote) + '<br>ตรวจยอดและวันเวลาในสลิปให้ดีก่อนยืนยัน</div>' : '') +
+    (o.dup ? '<div class="warnbox">' + esc(o.qrNote || '⚠ สลิปซ้ำ') + '<br>สลิปนี้น่าจะเคยใช้จ่ายออเดอร์อื่นแล้ว อย่าเพิ่งกดยืนยัน ให้สอบถามลูกค้า</div>' : '') +
+    (o.qrState === 'noqr' ? '<div class="flagbox">⚑ อ่าน QR ในสลิปไม่ได้ (รูปไม่ชัด / ตัดขอบ / ไม่ใช่สลิป) ตรวจยอด ชื่อผู้รับ และเวลาโอนด้วยตาก่อนยืนยัน</div>' : '') +
     (o.blocked ? '<div class="warnbox">ลูกค้านี้ถูกบล็อกแล้ว สั่งออนไลน์ใหม่ไม่ได้</div>' : '') +
     '<section class="card items">' + o.items.map(i => '<div class="ln"><span>' + esc(i.name) + ' ×' + i.qty + (i.opt ? '<small>' + esc(i.opt) + '</small>' : '') + '</span><span>' + baht(i.total) + '</span></div>').join('') +
       (o.fee ? '<div class="ln"><span>ค่าส่ง</span><span>' + baht(o.fee) + '</span></div>' : '') +
@@ -488,7 +546,7 @@ function renderDetail(first) {
       (o.phone ? '<a class="btn btn-ghost" href="tel:' + esc(o.phone) + '" aria-label="โทรหาลูกค้า">โทร</a>' : '') + '</section>' +
     '<div class="actions-row"><button class="btn btn-ghost" onclick="printOrder()">พิมพ์ใบออเดอร์</button>' +
       '<button class="btn btn-ghost" onclick="blockCustomer(' + (o.blocked ? 'false' : 'true') + ')">' + (o.blocked ? 'ปลดบล็อกลูกค้า' : 'บล็อกลูกค้านี้') + '</button></div>' +
-    (canCancel ? '<button class="linkbtn" onclick="setStatus(\'' + o.no + '\',\'' + S.CN + '\',{confirm:\'ยกเลิกออเดอร์ #' + o.no + ' ?\',close:true})">ยกเลิกออเดอร์นี้</button>' : '') +
+    (canCancel ? '<button class="linkbtn" onclick="setStatus(\'' + o.no + '\',\'' + S.CN + '\',{confirm:\'ยกเลิก ' + qlabel(o) + ' ?\',close:true})">ยกเลิกออเดอร์นี้</button>' : '') +
     '</div>' + foot;
   if (first) { el.classList.remove('hidden'); el.scrollTop = 0; document.body.style.overflow = 'hidden'; }
 }
@@ -503,7 +561,7 @@ async function blockCustomer(block) {
 /** ใบออเดอร์สำหรับเครื่องพิมพ์ใบเสร็จ 58 มม. (ใช้ปุ่มพิมพ์ของเบราว์เซอร์ — เปิดใน Chrome พิมพ์ได้แน่นอนกว่าในแอป LINE) */
 function printOrder() {
   const o = st.orders.find(x => x.no === st.openNo); if (!o) return;
-  $('print').innerHTML = '<h2>#' + esc(o.no) + '</h2><div class="big">' + esc(modeTag(o)) + '</div><div>' + esc(o.time) + ' · ' + esc(o.name) + ' ' + esc(o.phone) + '</div><hr>' +
+  $('print').innerHTML = '<h2>' + esc(qlabel(o)) + '</h2>' + (o.queue ? '<div>#' + esc(o.no) + '</div>' : '') + '<div class="big">' + esc(modeTag(o)) + '</div><div>' + esc(o.time) + ' · ' + esc(o.name) + ' ' + esc(o.phone) + '</div><hr>' +
     o.items.map(i => '<div class="ln"><span>' + esc(i.name) + (i.opt ? ' (' + esc(i.opt) + ')' : '') + '</span><b>×' + i.qty + '</b></div>').join('') +
     (o.note ? '<hr><div class="big">' + esc(o.note) + '</div>' : '') +
     (o.mode === 'จัดส่ง' && o.address ? '<hr><div>ส่ง: ' + esc(o.address) + '</div>' : '') +
