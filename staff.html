@@ -158,6 +158,7 @@
   .setrow .tx span { font-size: 13px; color: var(--muted); }
   .form { padding: 14px; display: grid; gap: 10px; }
   .form label { display: grid; gap: 6px; font-weight: 700; font-size: 15px; }
+  .form select { min-height: 48px; border-radius: 12px; border: 1px solid #D9CDBF; padding: 0 10px; font-size: 17px; font-weight: 600; background: #fff; color: var(--ink); }
   .form textarea, .form input { border-radius: 12px; border: 1px solid #D9CDBF; padding: 10px; font-size: 16px; font-weight: 400; background: #fff; }
   .form textarea { resize: vertical; min-height: 64px; }
   .hint { font-size: 13px; color: var(--muted); }
@@ -1417,12 +1418,15 @@ function renderShop() {
       sw('allow_delivery', 'จัดส่ง', '') + sw('allow_dine_in', 'ทานที่ร้าน', '') +
     '</section>' +
     '<section class="card form"><b>เวลาเปิด-ปิดรับออเดอร์</b>' +
-      '<div class="row2"><label style="flex:1">เปิด<input id="fOpen" type="time" value="' + esc(s.open_time || '') + '"></label>' +
-      '<label style="flex:1">ปิด<input id="fClose" type="time" value="' + esc(s.close_time || '') + '"></label></div>' +
-      '<div class="pgroup"><div class="g">วันหยุดประจำ <small>(กดเลือกวันที่หยุด)</small></div><div class="pills">' +
+      '<div class="setrow" style="padding:0"><div class="tx"><b>ตั้งเวลาเปิด-ปิดอัตโนมัติ</b><span>ปิดสวิตช์ = ไม่ปิดเองตามเวลา</span></div>' +
+        '<button class="sw" id="fAuto" aria-pressed="' + hoursOn(s) + '" aria-label="ตั้งเวลาเปิด-ปิดอัตโนมัติ" onclick="toggleAuto()"></button></div>' +
+      '<div id="fTimes" class="row2"' + (hoursOn(s) ? '' : ' hidden') + '>' +
+        '<label style="flex:1">เปิด<select id="fOpen" onchange="hoursPreview()">' + timeOpts(s.open_time || '10:00', '') + '</select></label>' +
+        '<label style="flex:1">ปิด<select id="fClose" onchange="hoursPreview()">' + timeOpts(s.close_time || '20:00', s.open_time || '10:00') + '</select></label></div>' +
+      '<div class="pgroup"><div class="g">วันหยุดประจำ <small>(กดวันที่ร้านหยุด)</small></div><div class="pills">' +
         ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'].map((d, i) => '<label class="pp"><input type="checkbox" name="fDay" value="' + (i + 1) + '"' +
-          ((s.closed_day_nums || []).includes(i + 1) ? ' checked' : '') + '>' + d + '</label>').join('') + '</div></div>' +
-      '<span class="hint">ปิดดึกข้ามคืนได้ เช่น เปิด 17:00 ปิด 02:00 · เว้นว่างทั้งสองช่อง = ไม่ปิดอัตโนมัติ (ใช้สวิตช์ด้านบนเปิด-ปิดเอง)</span>' +
+          ((s.closed_day_nums || []).includes(i + 1) ? ' checked' : '') + ' onchange="hoursPreview()">' + d + '</label>').join('') + '</div></div>' +
+      '<div id="fSum" class="hintbig" style="font-weight:700">' + esc(hoursText(hoursOn(s) ? s.open_time : '', hoursOn(s) ? s.close_time : '', s.closed_day_nums || [])) + '</div>' +
       '<button class="btn btn-brown btn-big" onclick="saveHours(this)">บันทึกเวลา</button>' +
     '</section>' +
     '<section class="card form">' +
@@ -1518,9 +1522,35 @@ async function toggleCfg(key) {
   if (!d.ok) { st.shop[key] = !v; toast('บันทึกไม่สำเร็จ: ' + d.error, 4000); } else { st.shop = d.shop; toast('บันทึกแล้ว'); }
   render();
 }
+// ---------- เวลาเปิด-ปิด: เลือกจากรายการทีละครึ่งชั่วโมง ----------
+const hoursOn = s => !!(s.open_time && s.close_time);
+const DAY_FULL = ['จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
+function timeOpts(sel, openAt) {
+  const list = [];
+  for (let m = 0; m < 24 * 60; m += 30) list.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
+  if (sel && !list.includes(sel)) { list.push(sel); list.sort(); }
+  return list.map(t => '<option value="' + t + '"' + (t === sel ? ' selected' : '') + '>' + t + ' น.' +
+    (openAt && t <= openAt ? ' (ข้ามคืน)' : '') + '</option>').join('');
+}
+function hoursText(open, close, days) {
+  const d = (days || []).length ? ' · หยุดวัน' + days.map(i => DAY_FULL[i - 1]).join(', ') : ' · ไม่มีวันหยุด';
+  if (!open || !close) return 'ไม่ตั้งเวลา (เปิด-ปิดเองด้วยสวิตช์ "เปิดรับออเดอร์")' + d;
+  return 'เปิดรับออเดอร์ ' + open + '–' + close + ' น.' + (close <= open ? ' (ปิดหลังเที่ยงคืน)' : '') + d;
+}
+function toggleAuto() {
+  const b = $('fAuto'), on = b.getAttribute('aria-pressed') !== 'true';
+  b.setAttribute('aria-pressed', String(on)); $('fTimes').hidden = !on; hoursPreview();
+}
+function hoursPreview() {
+  const on = $('fAuto').getAttribute('aria-pressed') === 'true';
+  // เวลาปิดที่เท่า/ก่อนเวลาเปิด = ข้ามคืน — อัปเดตป้ายในรายการ
+  const close = $('fClose').value; $('fClose').innerHTML = timeOpts(close, $('fOpen').value);
+  const days = [...document.querySelectorAll('input[name="fDay"]:checked')].map(x => Number(x.value));
+  $('fSum').textContent = hoursText(on ? $('fOpen').value : '', on ? $('fClose').value : '', days);
+}
 async function saveHours(btn) {
-  const open = $('fOpen').value, close = $('fClose').value;
-  if (!!open !== !!close) { toast('ใส่ทั้งเวลาเปิดและเวลาปิด หรือเว้นว่างทั้งสองช่อง', 4000); return; }
+  const on = $('fAuto').getAttribute('aria-pressed') === 'true';
+  const open = on ? $('fOpen').value : '', close = on ? $('fClose').value : '';
   if (open && open === close) { toast('เวลาเปิดกับปิดต้องไม่เท่ากัน', 4000); return; }
   const days = [...document.querySelectorAll('input[name="fDay"]:checked')].map(x => Number(x.value));
   if (days.length === 7) { toast('เลือกหยุดครบ 7 วันไม่ได้ ถ้าจะปิดร้านใช้สวิตช์ "เปิดรับออเดอร์"', 4000); return; }
