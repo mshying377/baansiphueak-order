@@ -527,7 +527,7 @@ async function openOrders() {
     <button class="ocard" data-i="${i}">
       <div class="row1"><span class="no">${o.queue ? 'คิว ' + esc(o.queue) : '#' + esc(o.no)}</span><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
       <div class="what">${esc(o.items.map(it => it.name + ' x' + it.qty).join(', '))}</div>
-      <div class="row1"><span class="sub">${esc(o.time)} · ${esc(o.status)}</span><span class="amt2">${baht(o.total)}</span></div>
+      <div class="row1"><span class="sub">${esc(o.time)} · ${esc(o.status)}${o.refundDue ? ' · ร้านจะคืน ' + baht(o.refundDue) : ''}${o.shortDue ? ' · โอนขาด ' + baht(o.shortDue) : ''}</span><span class="amt2">${baht(o.total)}</span></div>
     </button>`).join('') : '<div class="empty">ยังไม่มีออเดอร์<br><br><button class="btn" id="goMenu">ไปสั่งอาหาร</button></div>';
   list.onclick = e => {
     if (e.target.id === 'goMenu') return $('#toMenu').onclick();
@@ -558,10 +558,13 @@ function openOrder(o) {
       ${o.fee ? `<div><span>ค่าอาหาร</span><span>${baht(o.food)}</span></div><div><span>ค่าส่ง</span><span>${baht(o.fee)}</span></div>` : ''}
       <div class="total"><span>ยอดที่ต้องโอน</span><span>${baht(o.total)}</span></div>
     </div>
+    ${o.shortDue ? `<div class="banner">โอนขาด ${baht(o.shortDue)} — กรุณาโอนเพิ่มตาม QR ด้านล่าง แล้วส่งสลิปในแชทของร้าน</div>` : ''}
+    ${o.refundDue ? `<div class="banner">ร้านจะคืนเงิน ${baht(o.refundDue)} ให้ (ร้านจะติดต่อทางแชท)</div>` : ''}
+    ${o.refunded ? `<div class="hint">คืนเงินแล้ว ${baht(o.refunded)}</div>` : ''}
     ${o.delivery && o.address ? `<div class="hint">ส่งที่: ${esc(o.address)}</div>` : ''}
     ${o.note ? `<div class="hint">หมายเหตุ: ${esc(o.note)}</div>` : ''}
     ${o.qrUrl ? `<div class="qrpay"><img src="${esc(o.qrUrl)}" alt="PromptPay QR">
-      <div class="hint">สแกนจ่าย ${baht(o.total)} (ตรงทุกสตางค์) แล้วส่งรูปสลิปในแชทของร้าน</div></div>` : ''}
+      <div class="hint">สแกนจ่าย ${baht(o.shortDue || o.total)} (ตรงทุกสตางค์) แล้วส่งรูปสลิปในแชทของร้าน</div></div>` : ''}
     <div class="err" id="reErr"></div>
     <button class="btn" id="reorder">สั่งซ้ำ</button>`;
   el.onclick = e => { if (e.target.hasAttribute('data-close')) closeSheets(); };
