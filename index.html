@@ -67,6 +67,10 @@
   .show .sc .t { font-weight: 600; font-size: 14px; }
   .show .sc .d { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .show .sc .p { color: #8a5a00; font-weight: 700; font-size: 14px; margin-top: 4px; }
+  .flash { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 60; background: #b3261e; color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .line.gone .info { color: #b3261e; }
+  .line.gone .info small { color: #b3261e; font-weight: 600; }
+  .line .del { border: 1px solid #e0b4b0; background: #fff; color: #b3261e; border-radius: 999px; padding: 6px 12px; font-weight: 700; }
   .item .in-cart { margin-left: 6px; font-size: 12px; background: var(--green); color: #fff; border-radius: 999px; padding: 1px 8px; }
   .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 600; background: var(--green); color: #fff; }
   .btn:disabled { background: #b8b8bd; }
@@ -162,6 +166,59 @@ let saved = null;     // ข้อมูลลูกค้าเก่าจา�
 let cart = [];        // [{key, menuId, name, optText, options, unit, qty}]
 let geo = '';         // "lat,lng" จากปุ่มแชร์ตำแหน่ง (ไม่บังคับ)
 let atShop = false;   // เปิดจากป้าย QR ที่ร้าน (?src=shop) → ทานที่ร้าน / ซื้อกลับบ้าน เท่านั้น ไม่ต้องบอกเวลา
+
+// ===== เมนูเปลี่ยนระหว่างลูกค้าเลือก (ร้านปิดเมนู / ตัวเลือกหมด / ร้านปิด) =====
+// เช็กกับร้านทุก 30 วินาที + ตอนเปิดตะกร้า + ก่อนกดสั่ง → แจ้งลูกค้า และล็อกปุ่มสั่งจนกว่าจะลบรายการที่หมด
+let refreshing = null;
+function flash(msg) {
+  let el = $('#flash');
+  if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="flash" class="flash" role="alert" hidden></div>'); el = $('#flash'); }
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(flash._t); flash._t = setTimeout(() => { el.hidden = true; }, 6000);
+}
+/** ใส่ l.gone = เหตุผล ให้รายการในตะกร้าที่สั่งไม่ได้แล้ว · คืนชื่อเมนูที่เพิ่งหมด */
+function checkCart() {
+  const newly = [];
+  cart.forEach(l => {
+    const it = shop.items.find(i => i.id === l.menuId);
+    let why = '';
+    if (!it) why = 'หมดแล้ว / ร้านปิดขาย';
+    else {
+      for (const g of Object.keys(l.options || {})) {
+        const grp = it.options.find(x => x.group === g), names = [].concat(l.options[g]);
+        if (!grp || names.some(n => !grp.choices.some(c => c.name === n))) { why = '"' + names.join(', ') + '" หมดแล้ว'; break; }
+      }
+      if (!why && it.left != null) {
+        const want = cart.filter(x => x.menuId === l.menuId).reduce((s, x) => s + x.qty, 0);
+        if (want > it.left) why = 'เหลือแค่ ' + it.left + ' ที่';
+      }
+    }
+    if (why && !l.gone) newly.push(l.name);
+    l.gone = why;
+  });
+  return newly;
+}
+async function refreshMenu() {
+  if (refreshing) return refreshing;
+  refreshing = (async () => {
+    try {
+      const res = await fetch(API_URL + '?action=menu&t=' + Date.now());
+      const s = await res.json();
+      if (!s || !Array.isArray(s.items)) return;
+      const wasOpen = shop && shop.open;
+      shop = s;
+      const newly = checkCart();
+      renderMenu();
+      if (!$('#cartSheet').hidden) openCart();
+      if (wasOpen && !shop.open) flash('ร้านเพิ่งปิดรับออเดอร์ ' + (shop.closedMessage || ''));
+      else if (newly.length) flash('ขออภัย ' + newly.join(', ') + ' เพิ่งหมด กรุณาลบออกจากตะกร้าก่อนสั่ง');
+    } catch (e) { /* ออฟไลน์ชั่วคราว ลองรอบหน้า */ }
+    finally { refreshing = null; }
+  })();
+  return refreshing;
+}
+setInterval(() => { if (!document.hidden && shop) refreshMenu(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && shop) refreshMenu(); });
 
 async function main() {
   try {
@@ -262,6 +319,7 @@ function openItem(item) {
     if (e.target.hasAttribute('data-close')) closeSheets();
   };
   $('#addBtn').onclick = () => {
+    if (!shop.items.some(i => i.id === item.id)) { $('#itemErr').textContent = 'ขออภัย เมนูนี้เพิ่งปิดขาย'; return; }
     const options = {}; const names = [];
     for (const [gi, g] of item.options.entries()) {
       const picked = [...el.querySelectorAll(`input[name="g${gi}"]:checked`)].map(x => x.value);
@@ -279,7 +337,7 @@ function openItem(item) {
 }
 
 // ===== ตะกร้า + ข้อมูลผู้รับ =====
-const foodTotal = () => cart.reduce((s, l) => s + l.unit * l.qty, 0);
+const foodTotal = () => cart.reduce((s, l) => s + (l.gone ? 0 : l.unit * l.qty), 0);   // รายการที่หมดแล้วไม่นับ
 
 function renderCartBar() {
   const n = cart.reduce((s, l) => s + l.qty, 0);
@@ -287,7 +345,7 @@ function renderCartBar() {
   $('#cartCount').textContent = n;
   $('#cartTotal').textContent = baht(foodTotal());
 }
-$('#openCart').onclick = () => openCart();
+$('#openCart').onclick = () => { openCart(); refreshMenu(); };
 
 function openCart() {
   const el = $('#cartSheet');
@@ -355,7 +413,9 @@ function openCart() {
   el.innerHTML = `
     <button class="close" data-close>×</button>
     <h3>ตะกร้าของคุณ</h3>
-    ${cart.map((l, i) => `
+    ${cart.map((l, i) => l.gone ? `
+      <div class="line gone"><div class="info">${esc(l.name)}<small>⚠ ${esc(l.gone)}</small></div>
+      <button class="del" data-del="${i}">ลบ</button></div>` : `
       <div class="line"><div class="info">${esc(l.name)}<small>${esc(l.optText)}</small>${baht(l.unit * l.qty)}</div>
       <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${l.qty}${uomOf(l.name) ? ' ' + uomOf(l.name) : ''}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join('')}
 
@@ -395,13 +455,19 @@ function openCart() {
       <div class="total"><span>รวม</span><span>${baht(foodTotal() + fee)}</span></div>
       ${shop.uniqueSatang ? '<div class="hint">ยอดโอนจริงจะมีเศษสตางค์เพิ่มเล็กน้อย เพื่อให้ร้านตรวจยอดได้ง่าย</div>' : ''}
     </div>
-    <div class="err" id="cartErr"></div>
-    <button class="btn" id="submitBtn">ยืนยันสั่งอาหาร</button>`;
+    <div class="err" id="cartErr">${!shop.open ? 'ร้านปิดรับออเดอร์แล้ว' : cart.some(l => l.gone) ? 'มีเมนูที่หมดแล้ว กรุณากด "ลบ" ก่อนสั่ง' : ''}</div>
+    <button class="btn" id="submitBtn" ${!shop.open || cart.some(l => l.gone) ? 'disabled' : ''}>ยืนยันสั่งอาหาร</button>`;
 
   el.onclick = e => {
     if (e.target.hasAttribute('data-close')) return closeSheets();
     const g = e.target.closest('[data-geo]');
     if (g) return g.dataset.geo === 'clear' ? (geo = '', openCart()) : getGeo(g);
+    const del = e.target.dataset.del;
+    if (del !== undefined) {
+      cart.splice(Number(del), 1); checkCart(); renderMenu();
+      if (!cart.length) return closeSheets();
+      return openCart();
+    }
     const i = e.target.dataset.i;
     if (i !== undefined) {
       cart[i].qty += Number(e.target.dataset.d);
@@ -425,6 +491,10 @@ function getGeo(btn) {
 }
 
 async function submitOrder() {
+  // เช็กเมนูกับร้านอีกครั้งก่อนส่ง (ร้านอาจเพิ่งปิดเมนู)
+  $('#submitBtn').disabled = true; $('#submitBtn').textContent = 'กำลังตรวจเมนู…';
+  await refreshMenu();
+  if (!shop.open || cart.some(l => l.gone)) { if (!cart.some(l => l.gone)) flash('ร้านปิดรับออเดอร์แล้ว'); return; }
   const btn = $('#submitBtn');
   const mode = $('input[name="mode"]:checked')?.value || 'pickup';
   const delivery = mode === 'delivery';
@@ -458,6 +528,7 @@ async function submitOrder() {
   } catch (e) {
     $('#cartErr').textContent = e.message || 'ส่งออเดอร์ไม่สำเร็จ';
     btn.disabled = false; btn.textContent = 'ยืนยันสั่งอาหาร';
+    if (/หมด|ปิดขาย|เหลือวันนี้/.test(String(e.message))) { await refreshMenu(); $('#cartErr').textContent = e.message; }
   }
 }
 
