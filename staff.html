@@ -251,7 +251,15 @@
     #print .big { font-size: 14pt; font-weight: 700; }
     #print hr { border: 0; border-top: 1px dashed #000; margin: 2mm 0; }
     #print .ln { display: flex; justify-content: space-between; gap: 2mm; }
+    #print.sign { page: sign; width: auto; text-align: center; }
   }
+  @page sign { size: A5 portrait; margin: 10mm; }
+  .signbox { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 20px 16px; }
+  .signbox h2, #print.sign h2 { margin: 0; font-size: 30px; color: var(--brown); }
+  .signbox .big, #print.sign .big { font-size: 22px; font-weight: 700; }
+  .signbox img { width: 260px; height: 260px; }
+  #print.sign img { width: 95mm; height: 95mm; }
+  .signbox ol, #print.sign ol { text-align: left; margin: 0; padding-left: 22px; font-size: 16px; line-height: 1.7; }
   .toast { position: fixed; left: 16px; right: 16px; bottom: calc(86px + env(safe-area-inset-bottom)); z-index: 50; background: var(--ink); color: #fff; border-radius: 12px; padding: 12px 14px; font-size: 15px; text-align: center; }
   .center { min-height: 100vh; display: grid; place-items: center; padding: 24px; text-align: center; }
   .center .box { display: grid; gap: 12px; max-width: 360px; }
@@ -1067,11 +1075,38 @@ function renderShop() {
       '<label>ข้อความตอนปิดร้าน<input id="fClosed" type="text" value="' + esc(s.closed_message) + '"></label>' +
       '<button class="btn btn-brown btn-big" onclick="saveTexts(this)">บันทึก</button>' +
     '</section>' +
+    '<section class="card"><div class="setrow"><div class="tx"><b>ป้าย QR สั่งอาหาร</b><span>ลูกค้าสแกนด้วยกล้องมือถือหรือ LINE แล้วเปิดหน้าสั่งอาหารทันที · พิมพ์ขนาด A5</span></div>' +
+      '<button class="btn btn-ghost" onclick="openSign()">เปิดป้าย</button></div></section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>ยอดย้อนหลัง</b><span>สรุปทุกวันตอนตี 5 (นับเฉพาะที่จ่ายแล้ว)</span></div>' +
       (st.hist ? '' : '<button class="btn btn-ghost" onclick="loadHistory(this)">ดู</button>') + '</div>' + histHtml() + '</section>' +
     '<p class="hint">เวลาเปิด-ปิด วันหยุด โซนจัดส่ง และจำกัดจำนวนต่อวัน แก้ใน Google Sheet (แท็บ Config, Zones, Menu)</p>' +
     '<p class="hint">เข้าใช้เป็น ' + esc(st.name) + ' · ' + (st.soundOn ? 'เสียงเตือนเปิดอยู่' : 'เสียงเตือนปิดอยู่') + '</p>';
 }
+// ---------------- ป้าย QR สั่งอาหาร (ติดเคาน์เตอร์ / โต๊ะ) ----------------
+const ORDER_URL = 'https://liff.line.me/' + LIFF_ID;
+function signHtml() {
+  const qr = 'https://quickchart.io/qr?size=800&margin=2&ecLevel=M&text=' + encodeURIComponent(ORDER_URL);
+  return '<h2>บ้านสีเผือก</h2><div class="big">สแกนสั่งอาหารได้เลย</div>' +
+    '<img src="' + qr + '" alt="QR เปิดหน้าสั่งอาหารบ้านสีเผือก">' +
+    '<ol><li>สแกนด้วยกล้องมือถือหรือ LINE</li><li>เลือกเมนู แล้วเลือก "ทานที่ร้าน" หรือ "รับที่ร้าน"</li><li>โอนตามยอด ส่งสลิปในแชท แล้วรอเรียกคิว</li></ol>';
+}
+function openSign() {
+  const sh = $('posSheet');
+  sh.innerHTML = '<div class="sheet-head"><button class="icon-btn" onclick="closeSign()" aria-label="ปิด">✕</button><div class="t"><b id="pTitle">ป้าย QR สั่งอาหาร</b><span>ลองสแกนด้วยมือถือก่อนพิมพ์</span></div></div>' +
+    '<div class="sheet-body"><div class="card signbox">' + signHtml() + '</div>' +
+    '<p class="hint">ลิงก์ในป้าย: ' + esc(ORDER_URL) + ' — ติดแบบเคลือบพลาสติกจะทนกว่า</p></div>' +
+    '<div class="sheet-foot one"><button class="btn btn-brown btn-big" onclick="printSign()">พิมพ์ป้าย (A5)</button></div>';
+  sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+}
+function closeSign() { $('posSheet').classList.add('hidden'); document.body.style.overflow = ''; }
+async function printSign() {
+  const pr = $('print');
+  pr.className = 'sign'; pr.innerHTML = signHtml();
+  try { await pr.querySelector('img').decode(); } catch (e) {}
+  window.print();
+  setTimeout(() => { pr.className = ''; }, 1000);
+}
+
 async function loadHistory(btn) {
   btn.disabled = true; btn.textContent = 'กำลังโหลด…';
   const d = await api('staff_history').catch(e => ({ ok: false, error: e.message }));
