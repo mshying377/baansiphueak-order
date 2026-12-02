@@ -69,7 +69,7 @@
   .btn:disabled { opacity: .5; }
   .btn-big { min-height: 52px; font-size: 17px; border-radius: 14px; width: 100%; }
 
-  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
   nav.tabs button { min-height: 52px; border: 0; background: none; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 13px; color: var(--muted); position: relative; }
   nav.tabs button.on { color: var(--brown); font-weight: 700; }
   nav.tabs .dot { position: absolute; top: 6px; left: 50%; margin-left: 8px; min-width: 18px; height: 18px; border-radius: 999px; background: #C62828; color: #fff; font-size: 11px; line-height: 18px; padding: 0 5px; }
@@ -162,6 +162,45 @@
   .hist .day:last-child { border-bottom: 0; }
   .hist .day small { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
   .hist .day b { text-align: right; }
+  /* kitchen */
+  body.kwide main { max-width: 1500px; }
+  .ksum { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); align-items: center; }
+  .ksum b { color: var(--ink); }
+  .kgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+  .ksec { font-weight: 700; font-size: 15px; color: var(--muted); margin-top: 4px; }
+  .kcard { padding: 12px 14px 14px; display: grid; gap: 10px; border-left: 10px solid var(--green); }
+  .kcard.k-yellow { border-left-color: #F2B705; }
+  .kcard.k-red { border-left-color: #C62828; background: #FFF7F7; }
+  .kcard.k-ready { border-left-color: #7E57C2; }
+  .kcard.k-later { border-left-color: #B9A796; background: #F7F3EE; }
+  .kcard .kh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .kcard .kq { all: unset; cursor: pointer; font-size: 26px; font-weight: 700; line-height: 1; }
+  .kcard .kq:focus-visible { outline: 2px solid var(--brown); border-radius: 6px; }
+  .kcard .ktime { font-weight: 700; font-size: 18px; padding: 2px 10px; border-radius: 999px; background: var(--green-bg); color: #1B5E20; white-space: nowrap; }
+  .kcard.k-yellow .ktime { background: #FFF3C4; color: #6B4E00; }
+  .kcard.k-red .ktime { background: #C62828; color: #fff; }
+  .kcard.k-ready .ktime { background: #EFE1FF; color: #4A2B8A; }
+  .kcard.k-later .ktime { background: var(--grey-bg); color: #4D4640; }
+  .ktag { font-size: 13px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: var(--soft); }
+  .ktag.line { background: #E3F6E8; color: #0B6B2E; }
+  .ktag.shop { background: #E6EEFF; color: #1D3F8F; }
+  .kcard .kh1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ktag.sched.add { background: none; border: 1px dashed #C9A88C; color: var(--muted); font-weight: 600; }
+  .kact .btn { white-space: nowrap; padding: 0 12px; }
+  .ktag.sched { background: #FFF1D6; color: #7A4A00; border: 0; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .kitems { display: grid; gap: 6px; }
+  .kit { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: #fff; text-align: left; font-size: 17px; font-weight: 600; width: 100%; }
+  .kit .bx { width: 26px; height: 26px; flex: none; border-radius: 7px; border: 2px solid #B9A796; display: grid; place-items: center; color: #fff; font-size: 16px; }
+  .kit .q { margin-left: auto; font-size: 20px; font-weight: 700; padding-left: 8px; }
+  .kit small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+  .kit.done { background: #F1F8F1; color: #6E8B6E; text-decoration: line-through; }
+  .kit.done .bx { background: var(--green); border-color: var(--green); }
+  .kbatch { background: #E8F0FF; color: #1D3F8F; border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600; }
+  .knote { background: #FFF6E0; border-radius: 10px; padding: 6px 10px; font-size: 15px; font-weight: 600; white-space: pre-wrap; }
+  .kact { display: flex; gap: 8px; align-items: center; }
+  .kact .grow { flex: 1; }
+  .kmv { min-width: 44px; min-height: 44px; border-radius: 12px; border: 1px solid #C9A88C; background: #fff; font-size: 18px; }
+  .kmv:disabled { opacity: .35; }
   #print { display: none; }
   @media print {
     @page { size: 58mm auto; margin: 2mm; }
@@ -200,6 +239,7 @@
 
   <nav class="tabs" aria-label="เมนูหลัก">
     <button data-tab="orders" class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h10M9 12h10M9 19h10M4 5h.01M4 12h.01M4 19h.01"/></svg>ออเดอร์<span id="navDot" class="dot hidden"></span></button>
+    <button data-tab="kitchen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13h16a8 8 0 0 1-16 0zM12 4v3M8 5v2M16 5v2"/></svg>ครัว<span id="kDot" class="dot hidden"></span></button>
     <button data-tab="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>เมนู</button>
     <button data-tab="shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M10 20v-5h4v5"/></svg>ร้าน</button>
   </nav>
@@ -280,6 +320,7 @@ async function boot() {
     await loadOrders(true);
     show('orders');
     setInterval(() => loadOrders(false), POLL_MS);
+    setInterval(kitchenTick, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadOrders(false); keepAwake(); } });
   } catch (err) {
     if (String(err && err.message) === 'stop') return;
@@ -337,6 +378,7 @@ async function loadOrders(first) {
     // เก็บผลอ่าน QR ที่เพิ่งได้ (เผื่อ server ยังส่งค่าเก่ามา)
     d.orders.forEach(o => { const p = st.orders.find(x => x.no === o.no); if (p && p.qrState && !o.qrState && p.slipId === o.slipId) { o.qrState = p.qrState; o.qrNote = p.qrNote; o.dup = o.dup || p.dup; } });
     st.orders = d.orders; st.shop = d.shop; st.name = d.me || st.name;
+    if (d.shop && d.shop.now) st.clockOff = d.shop.now - Date.now();
     setTimeout(queueScans, 0);
     // หน้าร้านมีช่องพิมพ์ — อย่าวาดทับระหว่างพิมพ์ อัปเดตแค่ตัวเลขด้านบน
     if (st.tab === 'shop' && !first) { renderStats(); badgeOnly(); } else render();
@@ -407,7 +449,9 @@ function render() {
   const badge = $('shopBadge');
   if (shop) { badge.textContent = shop.open ? 'ร้านเปิดอยู่' : 'ร้านปิดอยู่'; badge.classList.toggle('closed', !shop.open); }
   $('hello').textContent = 'บ้านสีเผือก · ' + (st.name || 'หลังร้าน');
-  $('title').textContent = { orders: 'ออเดอร์วันนี้', menu: 'เมนู', shop: 'ร้าน' }[st.tab];
+  $('title').textContent = { orders: 'ออเดอร์วันนี้', kitchen: 'คิวครัว', menu: 'เมนู', shop: 'ร้าน' }[st.tab];
+  document.body.classList.toggle('kwide', st.tab === 'kitchen');
+  kitchenDot();
   $('chips').classList.toggle('hidden', st.tab !== 'orders');
   $('statsBar').classList.toggle('hidden', st.tab !== 'shop');
   $('searchBox').classList.toggle('hidden', st.tab !== 'menu');
@@ -415,6 +459,7 @@ function render() {
   $('navDot').textContent = todo; $('navDot').classList.toggle('hidden', !todo);
   document.title = (todo ? '(' + todo + ') ' : '') + 'หลังร้าน · บ้านสีเผือก';
   if (st.tab === 'orders') renderOrders();
+  if (st.tab === 'kitchen') renderKitchen();
   if (st.tab === 'menu') renderMenu();
   if (st.tab === 'shop') renderShop();
 }
@@ -425,6 +470,7 @@ function badgeOnly() {
   const todo = st.orders.filter(o => o.status === S.WC || o.status === S.PD).length;
   $('navDot').textContent = todo; $('navDot').classList.toggle('hidden', !todo);
   document.title = (todo ? '(' + todo + ') ' : '') + 'หลังร้าน · บ้านสีเผือก';
+  kitchenDot();
 }
 
 function soundBanner() {
@@ -492,6 +538,169 @@ async function setStatus(no, status, opts) {
   } finally {
     st.busy = false; render(); if (st.openNo) renderDetail(false);
   }
+}
+
+// ---------------- คิวครัว ----------------
+// เวลารอนับจากยืนยันชำระแล้ว · ออเดอร์นัดเวลา (เวลาในหมายเหตุ) เข้าคิวก่อนเวลานัด lead นาที แล้วขึ้นบนสุด
+const KDEF = { yellow: 10, red: 20, lead: 10 };
+const kset = () => Object.assign({}, KDEF, (st.shop && st.shop.kitchen) || {});
+const nowMs = () => Date.now() + (st.clockOff || 0);
+st.kEntered = null;
+function dayStart(no) {               // '261202-001' → เที่ยงคืนวันนั้น เวลาไทย
+  const y = 2000 + Number(no.slice(0, 2)), m = Number(no.slice(2, 4)) - 1, d = Number(no.slice(4, 6));
+  return Date.UTC(y, m, d) - 7 * 3600e3;
+}
+function kInfo(o) {
+  const base = o.paidTs || o.ts;
+  let sched = 0;
+  if (o.sched) { const [h, mi] = o.sched.split(':').map(Number); sched = dayStart(o.no) + (h * 60 + mi) * 60e3; }
+  const entry = sched ? Math.max(base, sched - kset().lead * 60e3) : base;
+  return { entry, sched, key: o.kOrder || (sched ? entry - 1e10 : entry), later: entry > nowMs() };
+}
+function kLists() {
+  const act = [], ready = [], later = [];
+  st.orders.forEach(o => {
+    if (o.status !== S.PD && o.status !== S.CK && o.status !== S.RD) return;
+    const k = kInfo(o); o._k = k;
+    if (o.status === S.RD) ready.push(o); else if (k.later) later.push(o); else act.push(o);
+  });
+  act.sort((a, b) => a._k.key - b._k.key);
+  ready.sort((a, b) => a._k.key - b._k.key);
+  later.sort((a, b) => a._k.sched - b._k.sched);
+  return { act, ready, later };
+}
+function kitchenDot() {
+  const n = st.orders.filter(o => (o.status === S.PD || o.status === S.CK) && !kInfo(o).later).length;
+  $('kDot').textContent = n; $('kDot').classList.toggle('hidden', !n);
+}
+function kitchenTick() {
+  // ออเดอร์นัดเวลาที่เพิ่งถึงเวลาเข้าคิว → เตือน
+  const { act } = kLists();
+  const ids = new Set(act.filter(o => o.sched).map(o => o.no));
+  if (st.kEntered) {
+    const fresh = act.filter(o => o.sched && !st.kEntered.has(o.no));
+    if (fresh.length) { beep(1); toast('⏰ ถึงคิวนัด ' + fresh.map(qlabel).join(', '), 5000); }
+  }
+  st.kEntered = ids;
+  kitchenDot();
+  if (st.tab === 'kitchen' && !st.busy && !st.openNo) renderKitchen();
+}
+const mins = ms => Math.max(0, Math.floor(ms / 60000));
+const hhmm = ts => new Date(ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' });
+const itemKey = i => i.name + '|' + (i.opt || '');
+const itemName = i => i.name + (i.opt ? ' (' + i.opt + ')' : '');
+
+/** เมนูเดียวกัน (ชื่อ + ตัวเลือก) ที่ยังไม่ทำ ใน 2 บิลถัดไป → แนะนำทำพร้อมกัน */
+function batchHint(list, i) {
+  const own = {}, label = {};
+  list[i].items.forEach(it => { if (!it.done) { own[itemKey(it)] = (own[itemKey(it)] || 0) + it.qty; label[itemKey(it)] = itemName(it); } });
+  const out = [];
+  Object.keys(own).forEach(key => {
+    let qty = own[key]; const with_ = [];
+    list.slice(i + 1, i + 3).forEach(o => {
+      const q = o.items.filter(it => !it.done && itemKey(it) === key).reduce((s, it) => s + it.qty, 0);
+      if (q) { qty += q; with_.push(qlabel(o)); }
+    });
+    if (with_.length) out.push(esc(label[key]) + ' ×' + qty + ' <small>(รวม ' + esc(with_.join(', ')) + ')</small>');
+  });
+  return out.length ? '<div class="kbatch">ทำพร้อมกันได้: ' + out.join(' · ') + '</div>' : '';
+}
+
+function kCard(o, list, i, kind) {
+  const k = o._k, ks = kset(), now = nowMs();
+  const wait = mins(now - k.entry);
+  let cls = 'k-green', timeTxt = wait + ' นาที';
+  if (kind === 'ready') { cls = 'k-ready'; timeTxt = 'พร้อมแล้ว'; }
+  else if (kind === 'later') { cls = 'k-later'; timeTxt = 'เข้าคิว ' + hhmm(k.entry); }
+  else if (wait >= ks.red) cls = 'k-red';
+  else if (wait >= ks.yellow) cls = 'k-yellow';
+  const ch = o.channel === 'หน้าร้าน' ? '<span class="ktag shop">หน้าร้าน</span>' : '<span class="ktag line">LINE</span>';
+  const sched = '<button class="ktag sched' + (o.sched ? '' : ' add') + '" onclick="editSched(\'' + o.no + '\')" aria-label="' + (o.sched ? 'แก้เวลานัด' : 'ตั้งเวลานัด') + '">' + (o.sched ? '⏰ นัด ' + esc(o.sched) : '+ นัดเวลา') + '</button>';
+  const items = o.items.map((it, idx) => '<button class="kit' + (it.done ? ' done' : '') + '" onclick="kTick(\'' + o.no + '\',' + idx + ')"' +
+    ' aria-pressed="' + !!it.done + '"><span class="bx">' + (it.done ? '✓' : '') + '</span><span>' + esc(it.name) +
+    (it.opt ? '<small>' + esc(it.opt) + '</small>' : '') + '</span><span class="q">×' + it.qty + '</span></button>').join('');
+  let act = '';
+  if (kind === 'ready') act = '<button class="btn btn-green btn-big grow" onclick="setStatus(\'' + o.no + '\',\'' + S.DN + '\')">ส่งแล้ว</button>';
+  else {
+    const first = i === 0, last = i === list.length - 1;
+    act = (kind === 'act' ? '<button class="kmv" onclick="kMove(\'' + o.no + '\',-1)" ' + (first ? 'disabled' : '') + ' aria-label="เลื่อนขึ้น">↑</button>' +
+      '<button class="kmv" onclick="kMove(\'' + o.no + '\',1)" ' + (last ? 'disabled' : '') + ' aria-label="เลื่อนลง">↓</button>' : '') +
+      (o.status === S.PD ? '<button class="btn btn-ghost" onclick="setStatus(\'' + o.no + '\',\'' + S.CK + '\')">เริ่มทำ</button>' : '') +
+      '<button class="btn btn-blue grow" onclick="kAll(\'' + o.no + '\')">เสร็จทั้งบิล</button>';
+  }
+  return '<article class="card kcard ' + cls + '">' +
+    '<div class="kh1"><button class="kq" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียด">' + esc(qlabel(o)) + '</button><span class="ktime">' + timeTxt + '</span></div>' +
+    '<div class="kh">' + ch + '<span class="ktag">' + esc(modeTag(o)) + '</span>' + (o.sched ? sched : '') + '<span class="ktag">' + esc(o.name) + '</span>' +
+      (o.status === S.CK ? '<span class="st st-ck">กำลังทำ</span>' : '') + (o.sched ? '' : sched) + '</div>' +
+    (kind === 'act' ? batchHint(list, i) : '') +
+    '<div class="kitems">' + items + '</div>' +
+    (o.note ? '<div class="knote">' + esc(o.note) + '</div>' : '') +
+    '<div class="kact">' + act + '</div></article>';
+}
+
+function renderKitchen() {
+  const { act, ready, later } = kLists();
+  const ks = kset();
+  let html = soundBanner();
+  html += '<div class="ksum"><span>ในคิว <b>' + act.length + '</b></span><span>· พร้อมส่ง <b>' + ready.length + '</b></span><span>· นัดล่วงหน้า <b>' + later.length + '</b></span>' +
+    '<span>· สีเหลือง ' + ks.yellow + ' นาที / แดง ' + ks.red + ' นาที</span></div>';
+  if (!act.length && !ready.length && !later.length) html += '<div class="empty">ยังไม่มีออเดอร์ที่ต้องทำ<br><small>ออเดอร์จะเข้าคิวเมื่อยืนยันชำระแล้ว</small></div>';
+  if (act.length) html += '<div class="kgrid">' + act.map((o, i) => kCard(o, act, i, 'act')).join('') + '</div>';
+  if (ready.length) html += '<div class="ksec">พร้อมส่ง / รอลูกค้ารับ</div><div class="kgrid">' + ready.map((o, i) => kCard(o, ready, i, 'ready')).join('') + '</div>';
+  if (later.length) html += '<div class="ksec">นัดล่วงหน้า (ยังไม่เข้าคิว)</div><div class="kgrid">' + later.map((o, i) => kCard(o, later, i, 'later')).join('') + '</div>';
+  $('view').innerHTML = html;
+}
+
+async function kTick(no, idx) {
+  const o = st.orders.find(x => x.no === no);
+  if (!o || st.busy) return;
+  const prev = { items: o.items.map(i => i.done), status: o.status };
+  const done = idx === -1 ? true : !o.items[idx].done;
+  if (idx === -1) o.items.forEach(i => i.done = true); else o.items[idx].done = done;
+  const all = o.items.every(i => i.done), any = o.items.some(i => i.done);
+  o.status = all ? S.RD : (any || o.status !== S.PD) ? S.CK : o.status;
+  st.busy = true; render();
+  try {
+    const d = await api('staff_item', { orderNo: no, idx, done });
+    if (!d.ok) throw new Error(d.error);
+    o.status = d.status; (d.done || []).forEach((v, k) => { if (o.items[k]) o.items[k].done = v; });
+    if (o.status === S.RD) toast(qlabel(o) + ' พร้อมแล้ว');
+  } catch (err) {
+    o.items.forEach((i, k) => i.done = prev.items[k]); o.status = prev.status;
+    toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000);
+  } finally { st.busy = false; render(); }
+}
+function kAll(no) { kTick(no, -1); }
+
+async function kMove(no, dir) {
+  const { act } = kLists();
+  const i = act.findIndex(o => o.no === no), j = i + dir;
+  if (i < 0 || j < 0 || j >= act.length || st.busy) return;
+  const a = act[i], b = act[j];
+  let ka = a._k.key, kb = b._k.key;
+  if (ka === kb) kb = ka + dir;            // ค่าเท่ากัน → ขยับให้ต่างกัน
+  a.kOrder = kb; b.kOrder = ka;
+  st.busy = true; render();
+  try {
+    const d = await api('staff_reorder', { keys: [{ no: a.no, key: kb }, { no: b.no, key: ka }] });
+    if (!d.ok) throw new Error(d.error);
+  } catch (err) {
+    toast('สลับคิวไม่สำเร็จ: ' + (err.message || err), 4000);
+  } finally { st.busy = false; render(); }
+}
+
+async function editSched(no) {
+  const o = st.orders.find(x => x.no === no);
+  if (!o) return;
+  const t = prompt('เวลานัดของ ' + qlabel(o) + ' (เช่น 12:30)\nเว้นว่าง = ไม่นัด ทำตามคิวปกติ', o.sched || '');
+  if (t === null) return;
+  try {
+    const d = await api('staff_settime', { orderNo: no, time: t.trim() });
+    if (!d.ok) throw new Error(d.error);
+    o.sched = d.sched || ''; o.kOrder = 0;
+    toast(o.sched ? qlabel(o) + ' นัด ' + o.sched : qlabel(o) + ' ไม่นัดเวลาแล้ว');
+    render();
+  } catch (err) { toast('แก้เวลาไม่สำเร็จ: ' + (err.message || err), 4000); }
 }
 
 // ---------------- detail ----------------
