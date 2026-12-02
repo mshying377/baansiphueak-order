@@ -809,7 +809,9 @@ function kInfo(o) {
   const base = o.paidTs || o.ts;
   let sched = 0;
   if (o.sched) { const [h, mi] = o.sched.split(':').map(Number); sched = dayStart(o.no) + (h * 60 + mi) * 60e3; }
-  const entry = sched ? Math.max(base, sched - kset().lead * 60e3) : base;
+  let entry = sched ? Math.max(base, sched - kset().lead * 60e3) : base;
+  // กด "เข้าคิวเลย" (ลำดับครัว = เวลาที่กด − 1e10) → เข้าคิวก่อนเวลา นับเวลารอจากตอนกด
+  if (o.kOrder && entry > nowMs()) entry = Math.min(entry, o.kOrder + 1e10);
   return { entry, sched, key: o.kOrder || (sched ? entry - 1e10 : entry), later: entry > nowMs() };
 }
 function kLists() {
@@ -881,8 +883,9 @@ function kCard(o, list, i, kind) {
     const first = i === 0, last = i === list.length - 1;
     act = (kind === 'act' ? '<button class="kmv" onclick="kMove(\'' + o.no + '\',-1)" ' + (first ? 'disabled' : '') + ' aria-label="เลื่อนขึ้น">↑</button>' +
       '<button class="kmv" onclick="kMove(\'' + o.no + '\',1)" ' + (last ? 'disabled' : '') + ' aria-label="เลื่อนลง">↓</button>' : '') +
-      (o.status === S.PD ? '<button class="btn btn-ghost" onclick="setStatus(\'' + o.no + '\',\'' + S.CK + '\')">เริ่มทำ</button>' : '') +
-      '<button class="btn btn-blue grow" onclick="kAll(\'' + o.no + '\')">เสร็จทั้งบิล</button>';
+      (kind === 'later' ? '<button class="btn btn-brown grow" onclick="kEnterNow(\'' + o.no + '\')">เข้าคิวเลย</button>' : '') +
+      (o.status === S.PD && kind !== 'later' ? '<button class="btn btn-ghost" onclick="setStatus(\'' + o.no + '\',\'' + S.CK + '\')">เริ่มทำ</button>' : '') +
+      (kind === 'later' ? '' : '<button class="btn btn-blue grow" onclick="kAll(\'' + o.no + '\')">เสร็จทั้งบิล</button>');
   }
   return '<article class="card kcard ' + cls + '">' +
     '<div class="kh1"><button class="kq" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียด">' + esc(qlabel(o)) + '</button><span class="ktime">' + timeTxt + '</span></div>' +
@@ -996,10 +999,26 @@ async function editSched(no) {
   try {
     const d = await api('staff_settime', { orderNo: no, time: t.trim() });
     if (!d.ok) throw new Error(d.error);
-    o.sched = d.sched || ''; o.kOrder = 0;
+    o.sched = d.sched || '';
+    if (o.kOrder) { o.kOrder = 0; api('staff_reorder', { keys: [{ no, key: 0 }] }).catch(() => {}); }   // เวลาใหม่ = จัดคิวใหม่ตามเวลา
     toast(o.sched ? qlabel(o) + ' นัด ' + o.sched : qlabel(o) + ' ไม่นัดเวลาแล้ว');
     render();
   } catch (err) { toast('แก้เวลาไม่สำเร็จ: ' + (err.message || err), 4000); }
+}
+
+/** ออเดอร์นัดเวลาที่ยังไม่ถึงเวลาเข้าคิว → ดึงเข้าคิวตอนนี้ (ขึ้นบนเหมือนออเดอร์นัดเวลาอื่น) */
+async function kEnterNow(no) {
+  const o = st.orders.find(x => x.no === no);
+  if (!o || st.busy) return;
+  const key = nowMs() - 1e10, prev = o.kOrder;
+  o.kOrder = key; st.busy = true; render();
+  try {
+    const d = await api('staff_reorder', { keys: [{ no, key }] });
+    if (!d.ok) throw new Error(d.error);
+    toast(qlabel(o) + ' เข้าคิวแล้ว');
+  } catch (err) {
+    o.kOrder = prev; toast('เข้าคิวไม่สำเร็จ: ' + (err.message || err), 4000);
+  } finally { st.busy = false; render(); }
 }
 
 // ---------------- detail ----------------
