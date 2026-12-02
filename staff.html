@@ -656,11 +656,12 @@ const posCount = () => st.pos.cart.reduce((x, l) => x + l.qty, 0);
 function renderPos() {
   const P = st.pos;
   if (!P.menu) { $('view').innerHTML = '<div class="empty">กำลังโหลดเมนู…</div>'; return; }
-  const cats = [...new Set(P.menu.map(m => m.category))];
+  const sell = P.menu.filter(m => m.available);   // ปิดขาย / หมดวันนี้ ไม่ต้องแสดง
+  const cats = [...new Set(sell.map(m => m.category))];
   if (P.cat !== 'all' && !cats.includes(P.cat)) P.cat = 'all';
   const inCart = {};
   P.cart.forEach(l => inCart[l.id] = (inCart[l.id] || 0) + l.qty);
-  const list = P.menu.filter(m => P.cat === 'all' || m.category === P.cat);
+  const list = sell.filter(m => P.cat === 'all' || m.category === P.cat);
   let html = '<div class="pchips" role="tablist" aria-label="หมวดเมนู">' + ['all'].concat(cats).map(c =>
     '<button class="pchip' + (P.cat === c ? ' on' : '') + '" role="tab" aria-selected="' + (P.cat === c) + '" onclick="posCat(this.dataset.c)" data-c="' + esc(c) + '">' + (c === 'all' ? 'ทั้งหมด' : esc(c)) + '</button>').join('') + '</div>';
   html += '<div class="pgrid">' + list.map(m => {
