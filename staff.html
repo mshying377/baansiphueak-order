@@ -195,6 +195,15 @@
   .kit small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
   .kit.done { background: #F1F8F1; color: #6E8B6E; text-decoration: line-through; }
   .kit.done .bx { background: var(--green); border-color: var(--green); }
+  .kit.maybe { background: #FFF3C4; border: 2px solid #F2B705; animation: kpulse 1s ease-in-out infinite alternate; }
+  .kit .mb { display: block; font-size: 12px; font-weight: 700; color: #7A4A00; }
+  @keyframes kpulse { from { box-shadow: 0 0 0 0 rgba(242,183,5,.0); } to { box-shadow: 0 0 0 4px rgba(242,183,5,.35); } }
+  .kask { position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 16px; }
+  .kask .box { background: #fff; border-radius: 18px; padding: 18px; width: 100%; max-width: 420px; display: grid; gap: 12px; }
+  .kask h3 { margin: 0; font-size: 19px; }
+  .kask label { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; font-weight: 600; }
+  .kask label input { width: 22px; height: 22px; }
+  .kask .row { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
   .kbatch { background: #E8F0FF; color: #1D3F8F; border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 600; }
   .knote { background: #FFF6E0; border-radius: 10px; padding: 6px 10px; font-size: 15px; font-weight: 600; white-space: pre-wrap; }
   .kact { display: flex; gap: 8px; align-items: center; }
@@ -296,6 +305,7 @@
 
 <div id="detail" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="dTitle"></div>
 <div id="posSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-labelledby="pTitle"></div>
+<div id="kAsk" class="kask hidden" role="dialog" aria-modal="true" aria-labelledby="kAskT"></div>
 <div id="zoom" class="zoom hidden"></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <div id="print" aria-hidden="true"></div>
@@ -828,7 +838,7 @@ function kitchenTick() {
   }
   st.kEntered = ids;
   kitchenDot();
-  if (st.tab === 'kitchen' && !st.busy && !st.openNo) renderKitchen();
+  if (st.tab === 'kitchen' && !st.busy && !st.openNo) renderKitchen();   // ไฮไลต์ "ทำพร้อม…แล้ว?" อยู่ใน st.kMaybe วาดใหม่ก็ยังอยู่
 }
 const mins = ms => Math.max(0, Math.floor(ms / 60000));
 const hhmm = ts => new Date(ts).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Bangkok' });
@@ -861,8 +871,8 @@ function kCard(o, list, i, kind) {
   else if (wait >= ks.yellow) cls = 'k-yellow';
   const ch = o.channel === 'หน้าร้าน' ? '<span class="ktag shop">หน้าร้าน</span>' : '<span class="ktag line">LINE</span>';
   const sched = '<button class="ktag sched' + (o.sched ? '' : ' add') + '" onclick="editSched(\'' + o.no + '\')" aria-label="' + (o.sched ? 'แก้เวลานัด' : 'ตั้งเวลานัด') + '">' + (o.sched ? '⏰ นัด ' + esc(o.sched) : '+ นัดเวลา') + '</button>';
-  const items = o.items.map((it, idx) => '<button class="kit' + (it.done ? ' done' : '') + '" onclick="kTick(\'' + o.no + '\',' + idx + ')"' +
-    ' aria-pressed="' + !!it.done + '"><span class="bx">' + (it.done ? '✓' : '') + '</span><span>' + esc(it.name) +
+  const items = o.items.map((it, idx) => '<button class="kit' + (it.done ? ' done' : '') + (st.kMaybe && st.kMaybe[o.no + '|' + idx] ? ' maybe' : '') + '" onclick="kTick(\'' + o.no + '\',' + idx + ')"' +
+    ' aria-pressed="' + !!it.done + '"><span class="bx">' + (it.done ? '✓' : '') + '</span><span>' + (st.kMaybe && st.kMaybe[o.no + '|' + idx] ? '<span class="mb">ทำพร้อม ' + esc(st.kMaybe[o.no + '|' + idx]) + ' แล้ว?</span>' : '') + esc(it.name) +
     (it.opt ? '<small>' + esc(it.opt) + '</small>' : '') + '</span><span class="q">×' + it.qty + '</span></button>').join('');
   let act = '';
   if (kind === 'ready') act = '<button class="btn btn-green btn-big grow" onclick="setStatus(\'' + o.no + '\',\'' + S.DN + '\'' +
@@ -897,11 +907,52 @@ function renderKitchen() {
   $('view').innerHTML = html;
 }
 
-async function kTick(no, idx) {
+/**
+ * เมนูเดียวกัน (ชื่อ + ตัวเลือก) ที่ยังไม่ติ๊ก ในบิลใกล้ ๆ (2 บิลก่อน/หลังในคิว) — ใช้ถามว่าทำไปด้วยหรือยัง
+ * idxs = รายการที่เพิ่งติ๊กเสร็จในบิล o
+ */
+function kSameNearby(o, idxs) {
+  const keys = new Set(idxs.map(i => itemKey(o.items[i])));
+  if (!keys.size) return [];
+  const { act } = kLists();
+  const pos = act.findIndex(x => x.no === o.no);
+  const near = pos < 0 ? act.slice(0, 3) : act.slice(Math.max(0, pos - 2), pos + 3);
+  const out = [];
+  near.filter(x => x.no !== o.no).forEach(x => x.items.forEach((it, k) => {
+    if (!it.done && keys.has(itemKey(it))) out.push({ no: x.no, idx: k, label: qlabel(x), name: itemName(it), qty: it.qty });
+  }));
+  return out;
+}
+function kAskSame(o, matches) {
+  st.kMaybe = {};
+  matches.forEach(m => st.kMaybe[m.no + '|' + m.idx] = qlabel(o));
+  render();
+  try { navigator.vibrate && navigator.vibrate(120); } catch (e) {}
+  const el = $('kAsk');
+  el.innerHTML = '<div class="box"><h3 id="kAskT">ทำบิลอื่นไปด้วยหรือยัง?</h3>' +
+    '<div class="hint">ทำ ' + esc([...new Set(matches.map(m => m.name))].join(', ')) + ' ของ ' + esc(qlabel(o)) + ' เสร็จแล้ว · บิลใกล้ ๆ มีเมนูเดียวกัน ติ๊กอันที่ทำไปพร้อมกันแล้ว</div>' +
+    matches.map((m, i) => '<label><input type="checkbox" name="kSame" value="' + i + '" checked><span><b>' + esc(m.label) + '</b> · ' + esc(m.name) + ' ×' + m.qty + '</span></label>').join('') +
+    '<div class="row"><button class="btn btn-ghost" onclick="kAskDone(false)">ยังไม่ได้ทำ</button><button class="btn btn-green" onclick="kAskDone(true)">ทำแล้ว ติ๊กให้ด้วย</button></div></div>';
+  el.classList.remove('hidden');
+  st.kAskList = matches;
+}
+async function kAskDone(yes) {
+  const list = st.kAskList || [];
+  const pick = yes ? [...document.querySelectorAll('#kAsk input[name="kSame"]:checked')].map(x => list[Number(x.value)]) : [];
+  $('kAsk').classList.add('hidden'); st.kMaybe = null; st.kAskList = null;
+  render();
+  for (const m of pick) await kTick(m.no, m.idx, true);
+  if (pick.length) toast('ติ๊กให้แล้ว ' + pick.map(m => m.label).join(', '));
+}
+
+async function kTick(no, idx, noAsk) {
   const o = st.orders.find(x => x.no === no);
   if (!o || st.busy) return;
   const prev = { items: o.items.map(i => i.done), status: o.status };
   const done = idx === -1 ? true : !o.items[idx].done;
+  // หาเมนูเดียวกันในบิลใกล้ ๆ ก่อนติ๊ก (ติ๊กครบแล้วบิลนี้จะย้ายไปกลุ่มพร้อมส่ง)
+  const justDone = done ? (idx === -1 ? o.items.map((it, k) => it.done ? -1 : k).filter(k => k >= 0) : [idx]) : [];
+  const same = noAsk ? [] : kSameNearby(o, justDone);
   if (idx === -1) o.items.forEach(i => i.done = true); else o.items[idx].done = done;
   const all = o.items.every(i => i.done), any = o.items.some(i => i.done);
   o.status = all ? S.RD : (any || o.status !== S.PD) ? S.CK : o.status;
@@ -910,11 +961,13 @@ async function kTick(no, idx) {
     const d = await api('staff_item', { orderNo: no, idx, done });
     if (!d.ok) throw new Error(d.error);
     o.status = d.status; (d.done || []).forEach((v, k) => { if (o.items[k]) o.items[k].done = v; });
-    if (o.status === S.RD) toast(qlabel(o) + ' พร้อมแล้ว');
+    if (o.status === S.RD && !noAsk) toast(qlabel(o) + ' พร้อมแล้ว');
   } catch (err) {
     o.items.forEach((i, k) => i.done = prev.items[k]); o.status = prev.status;
     toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000);
+    same.length = 0;
   } finally { st.busy = false; render(); }
+  if (same.length) kAskSame(o, same);
 }
 function kAll(no) { kTick(no, -1); }
 
