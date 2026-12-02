@@ -149,6 +149,7 @@ let profile = null;
 let saved = null;     // ข้อมูลลูกค้าเก่าจากแท็บ Customers {name, phone, address, locked, lastDelivery}
 let cart = [];        // [{key, menuId, name, optText, options, unit, qty}]
 let geo = '';         // "lat,lng" จากปุ่มแชร์ตำแหน่ง (ไม่บังคับ)
+let atShop = false;   // เปิดจากป้าย QR ที่ร้าน (?src=shop) → ทานที่ร้าน / ซื้อกลับบ้าน เท่านั้น ไม่ต้องบอกเวลา
 
 async function main() {
   try {
@@ -162,6 +163,7 @@ async function main() {
     // เปิดจากปุ่ม "ดูออเดอร์ของฉัน" ในแชท (liff.line.me/<id>?view=orders)
     const q = new URLSearchParams(location.search);
     const state = new URLSearchParams((q.get('liff.state') || '').replace(/^[^?]*\?/, ''));
+    atShop = (q.get('src') || state.get('src')) === 'shop';
     if (q.get('view') === 'orders' || state.get('view') === 'orders') openOrders();
     // เปิดจากปุ่ม "สั่งเมนูนี้" ในการ์ดเมนูในแชท (liff.line.me/<id>?item=M01)
     const itemId = q.get('item') || state.get('item');
@@ -284,9 +286,10 @@ function openCart() {
     zone: $('#cZone')?.value ?? '',
     condiments: $('#cartSheet input[name="cond"]') ? [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value) : [],
   };
-  if (keep.mode === 'delivery' && !shop.allowDelivery || keep.mode === 'dinein' && !shop.allowDineIn) keep.mode = 'pickup';
+  if (atShop && !mode) keep.mode = shop.allowDineIn ? 'dinein' : 'pickup';
+  if ((keep.mode === 'delivery' && (!shop.allowDelivery || atShop)) || keep.mode === 'dinein' && !shop.allowDineIn) keep.mode = 'pickup';
   keep.delivery = keep.mode === 'delivery';
-  const noteNeeded = (shop.noteRequiredModes || []).includes(keep.mode);
+  const noteNeeded = !atShop && (shop.noteRequiredModes || []).includes(keep.mode);
   const notePlaceholder = { pickup: 'เช่น จะไปรับประมาณ 12:30', dinein: 'เช่น จะไปถึงร้านประมาณ 12:30 มา 2 คน', delivery: 'เช่น ส่งประมาณ 17:00' }[keep.mode];
   // ค่าส่ง: มีโซน → ตามโซนที่เลือก (ไม่เลือก = ร้านแจ้งค่าส่งเพิ่มทีหลัง) · ไม่มีโซน → ค่าส่งค่าเดียว
   const zones = shop.zones || [];
@@ -325,7 +328,13 @@ function openCart() {
       <div class="qty"><button data-i="${i}" data-d="-1">−</button><b>${l.qty}${uomOf(l.name) ? ' ' + uomOf(l.name) : ''}</b><button data-i="${i}" data-d="1">+</button></div></div>`).join('')}
 
     ${who}
-    ${shop.allowDelivery || shop.allowDineIn ? `
+    ${atShop ? `
+      <label class="f">รับอาหาร</label>
+      <div class="seg">
+        ${shop.allowDineIn ? `<label><input type="radio" name="mode" value="dinein" ${keep.mode === 'dinein' ? 'checked' : ''}>ทานที่ร้าน</label>` : ''}
+        <label><input type="radio" name="mode" value="pickup" ${keep.mode === 'pickup' ? 'checked' : ''}>ซื้อกลับบ้าน</label>
+      </div>
+      <div class="hint">สั่งจากที่ร้าน · ทำให้ตามคิว ไม่ต้องบอกเวลา</div>` : shop.allowDelivery || shop.allowDineIn ? `
       <label class="f">รับอาหาร</label>
       <div class="seg">
         <label><input type="radio" name="mode" value="pickup" ${keep.mode === 'pickup' ? 'checked' : ''}>รับที่ร้าน</label>
@@ -380,7 +389,7 @@ async function submitOrder() {
   const btn = $('#submitBtn');
   const mode = $('input[name="mode"]:checked')?.value || 'pickup';
   const delivery = mode === 'delivery';
-  if ((shop.noteRequiredModes || []).includes(mode) && !$('#cNote').value.trim()) {
+  if (!atShop && (shop.noteRequiredModes || []).includes(mode) && !$('#cNote').value.trim()) {
     $('#cartErr').textContent = 'กรุณากรอกหมายเหตุ บอกเวลาที่จะ' + (mode === 'dinein' ? 'มาทานที่ร้าน' : mode === 'pickup' ? 'มารับ' : 'ให้ส่ง');
     $('#cNote').focus();
     return;
@@ -395,6 +404,7 @@ async function submitOrder() {
       zone: $('#cZone')?.value || '',
       location: delivery ? geo : '',
       condiments: [...document.querySelectorAll('#cartSheet input[name="cond"]:checked')].map(x => x.value),
+      src: atShop ? 'shop' : '',
     },
   };
   btn.disabled = true; btn.textContent = 'กำลังส่งออเดอร์…'; $('#cartErr').textContent = '';
