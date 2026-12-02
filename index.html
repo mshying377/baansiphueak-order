@@ -56,6 +56,17 @@
   .item .t { font-weight: 600; }
   .item .d { color: var(--muted); font-size: 13px; margin: 2px 0 6px; }
   .item .p { color: var(--green-dark); font-weight: 700; }
+  .show { margin: 6px 0 4px; }
+  .show h2 { margin: 14px 0 4px; }
+  .show .sub { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  .show .row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+  .show .row::-webkit-scrollbar { display: none; }
+  .show .sc { flex: none; width: 150px; background: #fff8e8; border: 1px solid #f1dfb4; border-radius: 14px; overflow: hidden; }
+  .show .sc img, .show .sc .ph { width: 150px; height: 110px; object-fit: cover; display: grid; place-items: center; font-size: 34px; background: #f7ecd2; }
+  .show .sc .b { padding: 8px 10px 10px; }
+  .show .sc .t { font-weight: 600; font-size: 14px; }
+  .show .sc .d { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .show .sc .p { color: #8a5a00; font-weight: 700; font-size: 14px; margin-top: 4px; }
   .item .in-cart { margin-left: 6px; font-size: 12px; background: var(--green); color: #fff; border-radius: 999px; padding: 1px 8px; }
   .btn { display: block; width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 16px; font-weight: 600; background: var(--green); color: #fff; }
   .btn:disabled { background: #b8b8bd; }
@@ -204,7 +215,12 @@ function renderMenu() {
     [...$('#cats').children].forEach(x => x.classList.toggle('on', x === b));
   };
 
-  $('#menu').innerHTML = sections.map((s, ci) => `
+  // เมนูโชว์อย่างเดียว (สั่งที่หน้าร้าน) — ไม่มีปุ่มสั่ง
+  const showcase = (shop.showcase || []).length ? `<section class="show"><h2>${esc(shop.showcaseTitle || 'เมนูพิเศษที่หน้าร้าน')}</h2>
+    <div class="sub">สั่งได้ที่หน้าร้านเท่านั้น · ไม่รับสั่งออนไลน์</div>
+    <div class="row">${shop.showcase.map(m => `<div class="sc">${m.image ? `<img src="${esc(m.image)}" alt="${esc(m.name)}" loading="lazy">` : '<div class="ph">🍳</div>'}
+      <div class="b"><div class="t">${esc(m.name)}</div>${m.desc ? `<div class="d">${esc(m.desc)}</div>` : ''}<div class="p">${baht(m.price)}</div></div></div>`).join('')}</div></section>` : '';
+  $('#menu').innerHTML = showcase + sections.map((s, ci) => `
     <h2 id="cat${ci}">${esc(s.title)}</h2>
     ${s.items.map(i => {
       const n = cart.filter(l => l.menuId === i.id).reduce((s, l) => s + l.qty, 0);
