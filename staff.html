@@ -539,7 +539,10 @@ function nextStep(o) {
   return null;
 }
 // ค้างจ่าย: สถานะใน Sheet เป็น ชำระแล้ว (เข้าครัว) แต่ยังไม่ได้รับเงิน — แสดงให้ชัด
-function stLabel(o) { return o.pay === 'ค้างจ่าย' && o.status === S.PD ? 'รอทำ · ค้างจ่าย' : o.status; }
+function stLabel(o) {
+  if (o.pay !== 'ค้างจ่าย' || o.status === S.CN) return o.status;
+  return o.status === S.PD ? 'รอทำ · ค้างจ่าย' : o.status === S.DN ? 'ส่งแล้ว · ค้างจ่าย' : o.status + ' · ค้างจ่าย';
+}
 function qlabel(o) { return o.queue ? o.queue : '#' + o.no; }
 function modeTag(o) { return o.mode === 'จัดส่ง' ? 'จัดส่ง' + (o.zone ? ' · ' + o.zone : '') : (o.mode === 'รับเอง' ? 'รับที่ร้าน' : o.mode); }
 function itemsLine(o) { return o.items.map(i => i.name + (i.opt ? ' (' + i.opt + ')' : '') + ' ×' + i.qty).join(' · '); }
@@ -559,6 +562,11 @@ function renderOrders() {
     let btn = '';
     if (o.status === S.WC) btn = '<button class="btn btn-green" onclick="openDetail(\'' + o.no + '\')">ดูสลิป / ยืนยัน</button>';
     else if (nx) btn = '<button class="btn ' + nx.cls + '" onclick="setStatus(\'' + o.no + '\',\'' + nx.to + '\')">' + nx.label + '</button>';
+    // ค้างจ่าย: มีปุ่มรับเงินบนการ์ดเสมอ (แม้ส่งอาหารไปแล้ว)
+    if (o.pay === 'ค้างจ่าย' && o.status !== S.CN) {
+      btn = '<span style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">' +
+        '<button class="btn ' + (btn ? 'btn-ghost' : 'btn-green') + '" onclick="openDetail(\'' + o.no + '\')">รับเงินแล้ว</button>' + btn + '</span>';
+    }
     return '<article class="card ocard' + (st.fresh.has(o.no) ? ' new' : '') + '">' +
       '<button class="open-detail" onclick="openDetail(\'' + o.no + '\')" aria-label="ดูรายละเอียดออเดอร์ ' + o.no + '">' +
       '<div class="r1"><span class="no">' + esc(qlabel(o)) + (o.queue ? '<small>#' + esc(o.no) + '</small>' : '') + '</span><span class="st ' + (ST_CLASS[o.status] || 'st-wp') + '">' + esc(stLabel(o)) + '</span></div>' +
