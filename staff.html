@@ -1441,12 +1441,13 @@ function editMenu(id) {
       '</div>' +
     '</div>' +
     '<div class="card form"><b class="gt">ตัวเลือก</b><span class="hint">เช่น เนื้อสัตว์: หมู / ไก่ (บังคับเลือก 1) · เพิ่มพิเศษ: ไข่ดาว +10</span>' +
-      (m ? '<div id="mOpts" class="pgroup"><span class="hint">กำลังโหลด…</span></div>' : '<span class="hint">กด "บันทึกเมนู" ก่อน แล้วเปิดเมนูนี้อีกครั้งเพื่อเพิ่มตัวเลือก</span>') + '</div>' +
+      '<div id="mOpts" class="pgroup"><span class="hint">' + (m ? 'กำลังโหลด…' : '') + '</span></div>' + '</div>' +
     (m ? '<button class="btn btn-danger" onclick="menuDel()">ลบเมนูนี้</button>' : '') + '</div>' +
     '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="mSave" onclick="saveMenuItem()">บันทึกเมนู</button></div>';
   sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
-  if (m) loadMenuOpts(m.id);
+  if (m) loadMenuOpts(m.id); else { st.medit.opts = []; st.medit.seq = 0; drawMenuOpts(); }   // เมนูใหม่: เก็บตัวเลือกไว้ก่อน บันทึกพร้อมเมนู
 }
+const normName = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
 /** ย่อรูปในเครื่องก่อนส่ง (ด้านยาวสุด 1000px, JPEG) */
 function menuPhoto(input) {
   const f = input.files && input.files[0]; if (!f) return;
@@ -1474,12 +1475,16 @@ async function saveMenuItem() {
     on: $('mOn').checked, recommended: $('mRec').checked, showOnly: $('mShow').checked,
   };
   if (!item.name) { toast('กรุณาใส่ชื่อเมนู', 3000); $('mName').focus(); return; }
+  const self = item.id ? (st.menu || []).find(x => x.id === item.id) : null;
+  const dup = self && normName(self.name) === normName(item.name) ? null : (st.menu || []).find(x => normName(x.name) === normName(item.name) && x.id !== item.id);
+  if (dup) { toast('มีเมนูชื่อ "' + dup.name + '" อยู่แล้ว (' + dup.id + ') กรุณาใช้ชื่ออื่น', 4000); $('mName').focus(); return; }
   if (item.price === '' || Number(item.price) < 0) { toast('กรุณาใส่ราคา', 3000); $('mPrice').focus(); return; }
   const btn = $('mSave'); btn.disabled = true; btn.textContent = st.medit.image ? 'กำลังอัปโหลดรูป…' : 'กำลังบันทึก…';
   try {
-    const d = await api('staff_menu_save', { item, image: st.medit.image || undefined, thumb: st.medit.image ? st.medit.thumb : undefined });
+    const options = item.id ? undefined : (st.medit.opts || []).map(o => ({ group: o.group, name: o.name, price: o.price, required: o.required, on: o.on }));
+    const d = await api('staff_menu_save', { item, image: st.medit.image || undefined, thumb: st.medit.image ? st.medit.thumb : undefined, options });
     if (!d.ok) throw new Error(d.error);
-    toast((item.id ? 'แก้ ' : 'เพิ่ม ') + item.name + ' แล้ว (' + d.id + ')');
+    toast((item.id ? 'แก้ ' : 'เพิ่ม ') + item.name + ' แล้ว (' + d.id + ')' + (options && options.length ? ' พร้อมตัวเลือก ' + options.length + ' อย่าง' : ''));
     closeSign(); st.pos.menu = null; loadMenu();
   } catch (err) {
     toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 5000); btn.disabled = false; btn.textContent = 'บันทึกเมนู';
@@ -1800,6 +1805,7 @@ function drawMenuOpts() {
         os.map(o => '<div class="orow' + (o.on ? '' : ' off') + '"><span class="on">' + esc(o.name) + (o.price ? ' <small>+' + baht(o.price) + ' ฿</small>' : '') + (o.on ? '' : ' <small>(หมด)</small>') + '</span>' +
           '<button class="lnk" onclick="optEdit(\'' + esc(o.id) + '\')">แก้</button><button class="lnk red" onclick="optDel(\'' + esc(o.id) + '\')">ลบ</button></div>').join('') + '</div>';
     }).join('') : '<span class="hint">ยังไม่มีตัวเลือก</span>') +
+    (st.medit && !st.medit.id && list.length ? '<span class="hint">ตัวเลือกจะบันทึกพร้อมกับกด "บันทึกเมนู"</span>' : '') +
     '<div class="row2"><button class="btn btn-brown" onclick="optPresets()">เลือกจากตัวเลือกที่มีอยู่</button><button class="btn btn-ghost" onclick="optEdit(\'\')">+ เพิ่มตัวเลือกใหม่</button></div>';
 }
 function optEdit(id) {
@@ -1815,6 +1821,11 @@ function optEdit(id) {
     const v = { id: o ? o.id : '', menuId: st.medit.id, group: $('oGrp').value.trim(), name: $('oName').value.trim(), price: Number($('oPrice').value || 0), required: $('oReq').checked, on: $('oOn').checked };
     if (!v.group || !v.name) { toast('กรุณาใส่กลุ่มและชื่อตัวเลือก', 3000); return; }
     if (v.price < 0) { toast('ราคาเพิ่มติดลบไม่ได้', 3000); return; }
+    if (list.some(x => x !== o && x.group === v.group && x.name === v.name)) { toast('มี "' + v.name + '" ในกลุ่ม ' + v.group + ' แล้ว', 3000); return; }
+    if (!st.medit.id) {   // เมนูใหม่ยังไม่บันทึก: เก็บไว้ในหน้านี้ก่อน
+      if (o) Object.assign(o, v, { id: o.id }); else list.push(Object.assign(v, { id: 'n' + (++st.medit.seq) }));
+      list.forEach(x => { if (x.group === v.group) x.required = v.required; }); st.medit.opts = list; drawMenuOpts(); return;
+    }
     const d = await admCall('staff_admin_option_save', v, 'บันทึกตัวเลือกแล้ว');
     if (d) { if (o) Object.assign(o, v); else list.push(Object.assign(v, { id: d.id })); list.forEach(x => { if (x.group === v.group) x.required = v.required; }); st.medit.opts = list; drawMenuOpts(); st.pos.menu = null; loadMenu(); }
   });
@@ -1833,12 +1844,18 @@ async function optPresets() {
       return '<label class="pp' + (has ? ' has' : '') + '"><input type="checkbox" name="pre" data-g="' + gi + '" data-i="' + ii + '"' + (has ? ' disabled' : '') + '>' +
         esc(it.name) + (it.price ? ' +' + baht(it.price) : '') + (has ? ' <small>(มีแล้ว)</small>' : '') + '</label>';
     }).join('') + '</div></div>').join('') + '</div>';
-  admConfirm('เลือกตัวเลือกให้ ' + (st.menu && (st.menu.find(m => m.id === st.medit.id) || {}).name || st.medit.id), body, 'เพิ่มที่ติ๊ก', async () => {
+  const title = st.medit.id ? ((st.menu && (st.menu.find(m => m.id === st.medit.id) || {}).name) || st.medit.id) : (($('mName') && $('mName').value.trim()) || 'เมนูใหม่');
+  admConfirm('เลือกตัวเลือกให้ ' + title, body, 'เพิ่มที่ติ๊ก', async () => {
     const items = [...document.querySelectorAll('#kAsk input[name="pre"]:checked')].map(x => {
       const g = st.presets[Number(x.dataset.g)], it = g.items[Number(x.dataset.i)];
       return { group: g.group, name: it.name, price: it.price, required: g.required };
     });
     if (!items.length) { toast('ยังไม่ได้ติ๊กตัวเลือก', 2500); return; }
+    if (!st.medit.id) {   // เมนูใหม่: เพิ่มลงรายการในหน้านี้ บันทึกพร้อมเมนู
+      const list = st.medit.opts || [];
+      items.forEach(it => { if (!list.some(x => x.group === it.group && x.name === it.name)) list.push(Object.assign(it, { id: 'n' + (++st.medit.seq), on: true })); });
+      st.medit.opts = list; drawMenuOpts(); toast('เลือกแล้ว ' + items.length + ' ตัวเลือก (บันทึกพร้อมเมนู)'); return;
+    }
     const r = await admCall('staff_admin_option_add_many', { menuId: st.medit.id, items }, 'เพิ่มแล้ว ' + items.length + ' ตัวเลือก');
     if (r) { await loadMenuOpts(st.medit.id); st.pos.menu = null; loadMenu(); }
   });
@@ -1846,6 +1863,7 @@ async function optPresets() {
 function presetGroup(gi, on) { document.querySelectorAll('#kAsk input[name="pre"][data-g="' + gi + '"]:not(:disabled)').forEach(x => { x.checked = on; }); }
 function optDel(id) {
   const list = st.medit.opts || [], o = list.find(x => String(x.id) === String(id)); if (!o) return;
+  if (!st.medit.id) { st.medit.opts = list.filter(x => x !== o); drawMenuOpts(); return; }   // เมนูใหม่: ลบจากรายการที่ยังไม่บันทึก
   admConfirm('ลบตัวเลือก ' + o.name + ' ?', 'ถ้าแค่หมดชั่วคราว ให้กด "แก้" แล้วเอาติ๊ก "มีของ" ออก หรือกดที่ตัวเลือกในแท็บเมนู', 'ลบ', async () => {
     if (await admCall('staff_admin_option_delete', { id }, 'ลบตัวเลือกแล้ว')) { st.medit.opts = list.filter(x => String(x.id) !== String(id)); drawMenuOpts(); st.pos.menu = null; loadMenu(); }
   }, true);
