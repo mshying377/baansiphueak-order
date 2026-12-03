@@ -117,6 +117,7 @@
   .privacy { margin-top: 10px; line-height: 1.5; }
   .banner.info { background: #eaf4ff; color: #0b4a7a; white-space: pre-line; }
   .notice { margin-top: 6px; color: #0b4a7a; }
+  .paynote { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #fff4e5; color: #8a4b00; font-size: 14px; text-align: left; line-height: 1.5; }
   .qno { display: inline-block; background: var(--green); color: #fff; border-radius: 8px; padding: 0 8px; }
   .left { font-size: 12px; font-weight: 600; color: #b3261e; background: #fdecea; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
   .geo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -545,6 +546,7 @@ async function submitOrder() {
   }
 }
 
+const PAY_FIRST = 'กรุณาชำระเงินก่อน ระบบจะส่งรายการสั่งซื้อให้ร้านเมื่อได้รับการชำระเงินแล้วเท่านั้น ขออภัยในความไม่สะดวกค่ะ';
 async function showDone(o) {
   cart = [];
   closeSheets();
@@ -560,7 +562,8 @@ async function showDone(o) {
     <img src="${esc(o.qrUrl)}" alt="PromptPay QR" style="max-width:200px">
     ` : `<div class="hint">ยอดที่ต้องโอน</div>
     <div class="amt">${baht(o.total)}</div>
-    <img src="${esc(o.qrUrl)}" alt="PromptPay QR">`}
+    <img src="${esc(o.qrUrl)}" alt="PromptPay QR">
+    <div class="paynote">📌 ${PAY_FIRST}</div>`}
     <ol ${o.payLater ? 'hidden' : ''}>
       <li>สแกน QR หรือกดค้างที่รูปเพื่อบันทึก แล้วโอนผ่านแอปธนาคาร</li>
       <li>โอนยอด <b>${baht(o.total)}</b> ให้ตรงทุกสตางค์</li>
@@ -648,7 +651,8 @@ function openOrder(o) {
     ${o.delivery && o.address ? `<div class="hint">ส่งที่: ${esc(o.address)}</div>` : ''}
     ${o.note ? `<div class="hint">หมายเหตุ: ${esc(o.note)}</div>` : ''}
     ${o.qrUrl ? `<div class="qrpay"><img src="${esc(o.qrUrl)}" alt="PromptPay QR">
-      <div class="hint">สแกนจ่าย ${baht(o.shortDue || o.total)} (ตรงทุกสตางค์) แล้วส่งรูปสลิปในแชทของร้าน</div></div>` : ''}
+      <div class="hint">สแกนจ่าย ${baht(o.shortDue || o.total)} (ตรงทุกสตางค์) แล้วส่งรูปสลิปในแชทของร้าน</div>
+      ${o.pay === 'unpaid' ? `<div class="paynote">📌 ${PAY_FIRST}</div>` : ''}</div>` : ''}
     <div class="err" id="reErr"></div>
     <button class="btn" id="reorder">สั่งซ้ำ</button>`;
   el.onclick = e => { if (e.target.hasAttribute('data-close')) closeSheets(); };
