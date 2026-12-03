@@ -301,6 +301,8 @@
   .chev { font-size: 24px; color: var(--muted); }
   em.tag { font-style: normal; font-size: 12px; font-weight: 600; }
   em.tag.red { background: var(--red-bg); color: var(--red); }
+  em.tag.adm { background: var(--brown); color: var(--cream); }
+  .morenav button[hidden] { display: none; }
   .btn-red { background: var(--red); color: #fff; }
   .gt { font-size: 17px; color: var(--brown); }
   .statrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -377,7 +379,7 @@
   <div id="moreNav" class="morenav hidden" role="menu">
     <button role="menuitem" data-tab="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>เมนู</button>
     <button role="menuitem" data-tab="shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M10 20v-5h4v5"/></svg>ร้าน</button>
-    <button role="menuitem" data-tab="admin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>จัดการร้าน</button>
+    <button role="menuitem" data-tab="admin" id="moreAdmin" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>จัดการร้าน</button>
   </div>
   <div id="moreShade" class="moreshade hidden" onclick="toggleMore(false)"></div>
 </div>
@@ -434,7 +436,7 @@ function gate(html) { $('gateMsg').innerHTML = html; $('gate').classList.remove(
 async function login() {
   const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'staff_login', idToken: liff.getIDToken() }) });
   const data = await res.json();
-  if (data.ok) { st.session = data.session; st.name = data.name; store.set('staff_session', data.session); return true; }
+  if (data.ok) { st.session = data.session; st.name = data.name; applyRole(data.role); store.set('staff_session', data.session); return true; }
   if (data.pending) {
     document.querySelector('#gate .spin').classList.add('hidden');
     gate('<h2>รอเจ้าของร้านอนุญาต</h2><p>ส่งคำขอของ <b>' + esc(data.name) + '</b> แล้ว<br>ให้เจ้าของร้านเปิดแอปหลังร้าน → <b>เพิ่มเติม → จัดการร้าน → พนักงาน</b> แล้วเปิดสวิตช์ <b>อนุญาต</b> ที่ชื่อนี้</p><button class="btn btn-brown btn-big" onclick="location.reload()">ติ๊กแล้ว ลองใหม่</button>');
@@ -506,6 +508,7 @@ async function loadOrders(first) {
   try {
     const d = await api('staff_orders', { rev: first ? '' : (st.rev || '') });
     if (!d.ok) { if (first) throw new Error(d.error); return; }
+    if (applyRole(d.role) && !first) render();   // แอดมินเปลี่ยนสิทธิ์ให้ — ซ่อน/แสดงเมนูทันที
     if (d.same) {   // ไม่มีอะไรเปลี่ยนตั้งแต่รอบก่อน — อัปเดตแค่ร้านเปิด/ปิดตามเวลา + นาฬิกา
       if (st.shop) { st.shop.open = d.open; st.shop.message = d.message; st.shop.now = d.now; }
       if (d.now) st.clockOff = d.now - Date.now();
@@ -584,8 +587,20 @@ async function readQR(src) {
   return '';
 }
 
+// ---------------- สิทธิ์ แอดมิน / พนักงาน ----------------
+// แอดมิน: จัดการร้าน · เพิ่ม/แก้/ลบเมนูและตัวเลือก · เวลาเปิด-ปิด  (ระบบหลังบ้านเช็กซ้ำทุกครั้ง)
+const isAdmin = () => st.role === 'admin';
+function applyRole(role) {
+  if (!role || role === st.role) return false;
+  st.role = role;
+  $('moreAdmin').hidden = !isAdmin();
+  if (!isAdmin() && st.tab === 'admin') { st.tab = 'orders'; document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === 'orders')); }
+  return true;
+}
+
 // ---------------- render ----------------
 function show(tab) {
+  if (tab === 'admin' && !isAdmin()) { toast('เฉพาะแอดมินเท่านั้น'); tab = 'orders'; }
   st.tab = tab;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   // เมนู / ร้าน อยู่ใต้ปุ่ม "เพิ่มเติม" — ปุ่มนั้นเป็นสีเข้มและขึ้นชื่อแท็บที่เปิดอยู่
@@ -1365,8 +1380,8 @@ function renderMenu() {
   if (!st.menu) return;
   const q = $('q').value.trim();
   const list = st.menu.filter(m => !q || m.name.indexOf(q) >= 0 || m.category.indexOf(q) >= 0);
-  let html = '<button class="btn btn-brown btn-big" onclick="editMenu()">+ เพิ่มเมนูใหม่</button>' +
-    '<div class="hint">แตะสวิตช์เพื่อปิดเมนูที่หมด ลูกค้าจะไม่เห็นทันที · แตะตัวเลือกเพื่อปิดเฉพาะตัวเลือกนั้น · แตะชื่อเมนูเพื่อแก้ไข</div>';
+  let html = (isAdmin() ? '<button class="btn btn-brown btn-big" onclick="editMenu()">+ เพิ่มเมนูใหม่</button>' : '<p class="hint">เพิ่ม / แก้เมนูได้เฉพาะแอดมิน · พนักงานเปิด-ปิดขายได้</p>') +
+    '<div class="hint">แตะสวิตช์เพื่อปิดเมนูที่หมด ลูกค้าจะไม่เห็นทันที · แตะตัวเลือกเพื่อปิดเฉพาะตัวเลือกนั้น' + (isAdmin() ? ' · แตะชื่อเมนูเพื่อแก้ไข' : '') + '</div>';
   if (!list.length) html += '<div class="empty">ไม่พบเมนู</div>';
   html += list.map(m => {
     const groups = {};
@@ -1375,8 +1390,8 @@ function renderMenu() {
       '<button class="opt' + (o.on ? '' : ' off') + '" aria-pressed="' + o.on + '" onclick="toggleOpt(\'' + esc(m.id) + '\',' + o.row + ')">' + esc(o.name) + (o.price ? ' +' + baht(o.price) : '') + (o.on ? '' : ' · หมด') + '</button>').join('') + '</div>').join('');
     return '<section class="card mitem' + (m.on ? '' : ' off') + '"><div class="mrow">' +
       (m.image ? '<img class="mthumb" src="' + esc(m.image) + '" alt="" loading="lazy">' : '<div class="mthumb"></div>') +
-      '<button class="mtxt medit" onclick="editMenu(\'' + esc(m.id) + '\')" aria-label="แก้ไข ' + esc(m.name) + '"><b>' + esc(m.name) + ' <span class="pen">✎</span></b>' + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + (m.showOnly ? ' · โชว์อย่างเดียว (ขายหน้าร้าน)' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') +
-        (m.limit ? '<span' + (m.sold >= m.limit ? ' class="offlbl"' : '') + '>วันนี้ขายแล้ว ' + m.sold + '/' + m.limit + (m.sold >= m.limit ? ' · หมดแล้ววันนี้' : '') + '</span>' : '') + '</button>' +
+      (isAdmin() ? '<button class="mtxt medit" onclick="editMenu(\'' + esc(m.id) + '\')" aria-label="แก้ไข ' + esc(m.name) + '"><b>' + esc(m.name) + ' <span class="pen">✎</span></b>' : '<div class="mtxt"><b>' + esc(m.name) + '</b>') + (m.on ? '<span>' + baht(m.price) + ' ฿' + (m.recommended ? ' · แนะนำ' : '') + (m.showOnly ? ' · โชว์อย่างเดียว (ขายหน้าร้าน)' : '') + '</span>' : '<span class="offlbl">ปิดขาย</span>') +
+        (m.limit ? '<span' + (m.sold >= m.limit ? ' class="offlbl"' : '') + '>วันนี้ขายแล้ว ' + m.sold + '/' + m.limit + (m.sold >= m.limit ? ' · หมดแล้ววันนี้' : '') + '</span>' : '') + (isAdmin() ? '</button>' : '</div>') +
       '<button class="sw" aria-pressed="' + m.on + '" aria-label="' + esc(m.name) + (m.on ? ' ขายอยู่' : ' ปิดขาย') + '" onclick="toggleMenu(\'' + esc(m.id) + '\')"></button></div>' +
       (opts ? '<div class="opts">' + opts + '</div>' : '') + '</section>';
   }).join('');
@@ -1527,12 +1542,24 @@ function admStaff() {
   return (pend ? '<div class="card ann">มีคนขอใช้แอปหลังร้าน ' + pend + ' คน — เปิดสวิตช์ "อนุญาต" ถ้าเป็นพนักงานของร้าน ถ้าไม่รู้จักให้กดลบ</div>' : '') +
     '<section class="card">' + (list.length ? list.map(x => {
       const self = x.userId === a.me;
-      return '<div class="setrow' + (x.allowed ? '' : ' pend') + '"><div class="tx"><b>' + esc(x.name || x.lineName || 'ไม่มีชื่อ') + (self ? ' <small>(คุณ)</small>' : '') + '</b>' +
+      return '<div class="setrow' + (x.allowed ? '' : ' pend') + '"><div class="tx"><b>' + esc(x.name || x.lineName || 'ไม่มีชื่อ') + (self ? ' <small>(คุณ)</small>' : '') +
+        (x.allowed ? (x.role === 'admin' ? ' <em class="tag adm">แอดมิน</em>' : ' <em class="tag">พนักงาน</em>') : '') + '</b>' +
         '<span>LINE: ' + esc(x.lineName || '-') + ' · ' + (x.allowed ? 'เข้าใช้ล่าสุด ' + esc(x.lastSeen || '-') : 'ขอสิทธิ์เมื่อ ' + esc(x.requestedAt || '-')) + '</span>' +
-        '<span class="acts"><button class="lnk" onclick="admStaffName(\'' + esc(x.userId) + '\')">เปลี่ยนชื่อ</button>' + (self ? '' : '<button class="lnk red" onclick="admStaffDel(\'' + esc(x.userId) + '\')">ลบ</button>') + '</span></div>' +
+        '<span class="acts"><button class="lnk" onclick="admStaffName(\'' + esc(x.userId) + '\')">เปลี่ยนชื่อ</button>' +
+          (self || !x.allowed ? '' : '<button class="lnk" onclick="admStaffRole(\'' + esc(x.userId) + '\')">' + (x.role === 'admin' ? 'เปลี่ยนเป็นพนักงาน' : 'ตั้งเป็นแอดมิน') + '</button>') +
+          (self ? '' : '<button class="lnk red" onclick="admStaffDel(\'' + esc(x.userId) + '\')">ลบ</button>') + '</span></div>' +
         '<div class="swl"><button class="sw" aria-pressed="' + !!x.allowed + '" aria-label="อนุญาต ' + esc(x.name || x.lineName) + '"' + (self ? ' disabled' : '') + ' onclick="admStaffAllow(\'' + esc(x.userId) + '\')"></button><small>' + (x.allowed ? 'อนุญาต' : 'รอ') + '</small></div></div>';
     }).join('') : '<div class="setrow"><div class="tx"><span>ยังไม่มีพนักงาน</span></div></div>') + '</section>' +
-    '<p class="hint">พนักงานใหม่: ให้เปิดลิงก์แอปหลังร้านใน LINE ของตัวเอง แล้วชื่อจะขึ้นที่นี่ให้กดอนุญาต · ปิดสิทธิ์ตัวเองไม่ได้ (กันเผลอล็อกตัวเองออก)</p>';
+    '<p class="hint">พนักงานใหม่: ให้เปิดลิงก์แอปหลังร้านใน LINE ของตัวเอง แล้วชื่อจะขึ้นที่นี่ให้กดอนุญาต (เริ่มเป็น "พนักงาน") · <b>แอดมิน</b> = จัดการร้าน แก้เมนู/ตัวเลือก เวลาเปิด-ปิด · <b>พนักงาน</b> = ออเดอร์ หน้าร้าน ครัว เปิด-ปิดขายเมนู · ปิดสิทธิ์หรือลดสิทธิ์ตัวเองไม่ได้</p>';
+}
+function admStaffRole(id) {
+  const x = st.adm.staff.find(s => s.userId === id); if (!x) return;
+  const toAdmin = x.role !== 'admin', nm = x.name || x.lineName;
+  admConfirm(toAdmin ? 'ตั้ง ' + nm + ' เป็นแอดมิน?' : 'เปลี่ยน ' + nm + ' เป็นพนักงาน?',
+    toAdmin ? 'แอดมินเข้า "จัดการร้าน" ได้ทั้งหมด (พนักงาน ลูกค้า ตั้งค่า พร้อมเพย์ สมุดเงิน) แก้เมนูและเวลาเปิด-ปิดได้ — ให้เฉพาะคนที่ไว้ใจ'
+      : 'จะใช้ได้แค่ ออเดอร์ หน้าร้าน ครัว และเปิด-ปิดขายเมนู', toAdmin ? 'ตั้งเป็นแอดมิน' : 'เปลี่ยนเป็นพนักงาน', async () => {
+    if (await admCall('staff_admin_staff_set', { userId: id, role: toAdmin ? 'admin' : 'staff' }, nm + (toAdmin ? ' เป็นแอดมินแล้ว' : ' เป็นพนักงานแล้ว'))) { x.role = toAdmin ? 'admin' : 'staff'; admRedraw(); }
+  });
 }
 async function admStaffAllow(id) {
   const x = st.adm.staff.find(s => s.userId === id); if (!x) return;
@@ -1798,6 +1825,7 @@ function renderShop() {
       sw('shop_open', 'เปิดรับออเดอร์', esc('อัตโนมัติ ' + s.hours + (s.closed_days ? ' · หยุด' + s.closed_days : '')) + (s.shop_open && !s.open ? '<br>ตอนนี้ปิดตามเวลา' : '')) +
       sw('allow_delivery', 'จัดส่ง', '') + sw('allow_dine_in', 'ทานที่ร้าน', '') +
     '</section>' +
+    (!isAdmin() ? '<section class="card"><div class="setrow"><div class="tx"><b>เวลาเปิด-ปิดรับออเดอร์</b><span>' + esc(hoursText(hoursOn(s) ? s.open_time : '', hoursOn(s) ? s.close_time : '', s.closed_day_nums || [])) + ' · แก้ได้เฉพาะแอดมิน</span></div></div></section>' :
     '<section class="card form"><b>เวลาเปิด-ปิดรับออเดอร์</b>' +
       '<div class="setrow" style="padding:0"><div class="tx"><b>ตั้งเวลาเปิด-ปิดอัตโนมัติ</b><span>ปิดสวิตช์ = ไม่ปิดเองตามเวลา</span></div>' +
         '<button class="sw" id="fAuto" aria-pressed="' + hoursOn(s) + '" aria-label="ตั้งเวลาเปิด-ปิดอัตโนมัติ" onclick="toggleAuto()"></button></div>' +
@@ -1809,7 +1837,7 @@ function renderShop() {
           ((s.closed_day_nums || []).includes(i + 1) ? ' checked' : '') + ' onchange="hoursPreview()">' + d + '</label>').join('') + '</div></div>' +
       '<div id="fSum" class="hintbig" style="font-weight:700">' + esc(hoursText(hoursOn(s) ? s.open_time : '', hoursOn(s) ? s.close_time : '', s.closed_day_nums || [])) + '</div>' +
       '<button class="btn btn-brown btn-big" onclick="saveHours(this)">บันทึกเวลา</button>' +
-    '</section>' +
+    '</section>') +
     '<section class="card form">' +
       '<label>ประกาศหน้าเมนู<textarea id="fAnn" rows="2" placeholder="เว้นว่าง = ไม่แสดง">' + esc(s.announcement) + '</textarea></label>' +
       '<label>ข้อความตอนปิดร้าน<input id="fClosed" type="text" value="' + esc(s.closed_message) + '"></label>' +
