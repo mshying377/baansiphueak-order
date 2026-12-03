@@ -1198,7 +1198,7 @@ function renderDetail(first) {
     (o.blocked ? '<div class="warnbox">ลูกค้านี้ถูกบล็อกแล้ว สั่งออนไลน์ใหม่ไม่ได้</div>' : '') +
     moneyPanel(o) +
     '<section class="card items">' + o.items.map((i, k) => '<div class="ln"><span>' + esc(i.name) + ' ×' + i.qty + (i.opt ? '<small>' + esc(i.opt) + '</small>' : '') + '</span><span class="lnr">' + baht(i.total) +
-      ([S.WP, S.WC, S.PD, S.CK, S.RD].indexOf(o.status) >= 0 ? '<button class="soldbtn" onclick="askSoldOut(\'' + o.no + '\',' + k + ')">หมด</button>' : '') + '</span></div>').join('') +
+      ([S.WP, S.WC, S.PD, S.CK, S.RD].indexOf(o.status) >= 0 ? '<button class="soldbtn" onclick="askSoldOut(\'' + o.no + '\',' + k + ')" aria-label="แจ้งของหมด ' + esc(i.name) + ' ตัดออกหรือเปลี่ยนเมนู">ของหมด?</button>' : '') + '</span></div>').join('') +
       (o.fee ? '<div class="ln"><span>ค่าส่ง</span><span>' + baht(o.fee) + '</span></div>' : '') +
       '<div class="ln sum"><span>รวม</span><span>' + baht(o.total) + ' ฿</span></div></section>' +
     '<section class="notebox"><span class="h">' + esc(modeTag(o)) + (o.note ? ' · หมายเหตุ' : '') + '</span>' +
@@ -1308,12 +1308,13 @@ async function askSoldOut(no, k) {
 }
 function renderSoldOut() {
   const S2 = st.sold, o = st.orders.find(x => x.no === S2.no), it = o.items[S2.k];
-  let body = '<h3 id="kAskT">เมนูหมด: ' + esc(it.name) + '</h3>' + (it.opt ? '<div class="hint">' + esc(it.opt) + '</div>' : '') +
+  const unpaid = o.status === S.WP && !(o.money && o.money.received > 0);
+  let body = '<h3 id="kAskT">' + esc(it.name) + ' หมด — ทำอย่างไรดี?</h3>' + (it.opt ? '<div class="hint">' + esc(it.opt) + '</div>' : '') +
     '<div class="pgroup"><div class="g">จำนวนที่หมด</div><div class="stepper"><button onclick="soldQty(-1)" aria-label="ลด">−</button><b>' + S2.qty + '</b><button onclick="soldQty(1)" aria-label="เพิ่ม">+</button></div></div>' +
     '<label style="display:flex;gap:10px;align-items:center;font-weight:600"><input id="soldClose" type="checkbox" checked style="width:22px;height:22px">ปิดขายเมนูนี้ด้วย (ลูกค้าจะสั่งไม่ได้)</label>';
   if (!S2.mode) {
-    body += '<div class="hint">ถามลูกค้าในแชทก่อน ว่าจะรับเงินคืน หรือเปลี่ยนเป็นเมนูอื่น</div>' +
-      '<div class="row"><button class="btn btn-ghost" onclick="st.sold.mode=\'swap\';renderSoldOut()">เปลี่ยนเมนู</button><button class="btn btn-blue" onclick="soldDo()">ตัดออก คืน ' + baht(S2.unit * S2.qty) + '</button></div>' +
+    body += '<div class="hint">' + (unpaid ? 'ลูกค้ายังไม่จ่าย — ตัดออกแล้วยอดที่ต้องโอนลดลงเอง · ทักบอกลูกค้าในแชทด้วย' : 'ถามลูกค้าในแชทก่อน ว่าจะรับเงินคืน หรือเปลี่ยนเป็นเมนูอื่น') + '</div>' +
+      '<div class="row"><button class="btn btn-ghost" onclick="st.sold.mode=\'swap\';renderSoldOut()">เปลี่ยนเมนู</button><button class="btn btn-blue" onclick="soldDo()">' + (unpaid ? 'ตัดออก (ยอดลด ' + baht(S2.unit * S2.qty) + ')' : 'ตัดออก คืน ' + baht(S2.unit * S2.qty)) + '</button></div>' +
       '<button class="linkbtn" onclick="$(\'kAsk\').classList.add(\'hidden\')">ยกเลิก</button>';
   } else {
     const list = (st.pos.menu || []).filter(m => m.available);
