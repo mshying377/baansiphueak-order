@@ -151,7 +151,7 @@
 <script>
 // ===== ตั้งค่า: แก้ 2 บรรทัดนี้ =====
 const LIFF_ID = '2012891211-4Wt0T309';
-const API_URL = 'https://script.google.com/macros/s/AKfycbytli19qHf76Inkxer2ZnNAd0MUNqNQLkisNxF55F6p8_myaHYPvbMtvwP-2XLx4ASoGw/exec';
+const API_URL = 'https://baansiphueak-api.mshying377.workers.dev/';
 // =================================
 
 const $ = s => document.querySelector(s);
@@ -218,18 +218,16 @@ async function refreshMenu() {
   return refreshing;
 }
 
-// เมนูตอนเปิดหน้า: อ่านจากสำเนาบน Cloudflare (เร็ว ~0.2 วินาที) ถ้าไม่ได้ภายใน 4 วินาที ใช้ Apps Script ตรง ๆ
-// (ตอนกดสั่งยังเช็กกับ Apps Script / Sheet จริงเสมอ)
-const MENU_URL = 'https://baansiphueak-menu.mshying377.workers.dev/menu';
+// เมนูตอนเปิดหน้า: ระบบบน Cloudflare (D1) ตอบเร็ว ~0.3 วินาที — ลองซ้ำ 1 ครั้งถ้าเน็ตสะดุด
 async function loadMenuFast() {
-  try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
-    const r = await fetch(MENU_URL, { signal: ctl.signal }); clearTimeout(t);
-    const j = await r.json();
-    if (j && Array.isArray(j.items)) return j;
-  } catch (e) { /* ใช้ Apps Script แทน */ }
-  const r2 = await fetch(API_URL + '?action=menu');
-  return r2.json();
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(API_URL + 'menu');
+      const j = await r.json();
+      if (j && Array.isArray(j.items)) return j;
+    } catch (e) { if (i) throw e; }
+  }
+  throw new Error('menu');
 }
 
 async function main() {
