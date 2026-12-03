@@ -622,14 +622,22 @@ function applyRole(role) {
 }
 
 const HOME_LABEL = { orders: 'ออเดอร์', pos: 'หน้าร้าน', kitchen: 'ครัว', menu: 'เมนู', shop: 'ร้าน', admin: 'จัดการร้าน' };
+// ตัวเลือกหน้าแรก: ออเดอร์ปักตัวกรองได้ (orders:check = ออเดอร์ · รอตรวจสลิป)
+const HOME_OPTS = [['', 'ออเดอร์ · ทั้งหมด']].concat(FILTERS.filter(f => f.id !== 'all').map(f => ['orders:' + f.id, 'ออเดอร์ · ' + f.label]))
+  .concat([['pos', 'หน้าร้าน'], ['kitchen', 'ครัว'], ['menu', 'เมนู'], ['shop', 'ร้าน'], ['admin', 'จัดการร้าน']]);
 /** หน้าแรกเมื่อเปิดแอป (พนักงานแต่ละคนตั้งเองที่แท็บ ร้าน) */
-function startTab() { const t = st.home; return t && HOME_LABEL[t] && (t !== 'admin' || isAdmin()) ? t : 'orders'; }
+function startTab() {
+  const t = st.home || '';
+  const m = /^orders:(\w+)$/.exec(t);
+  if (m) { if (FILTERS.some(f => f.id === m[1])) st.filter = m[1]; return 'orders'; }
+  return t && HOME_LABEL[t] && (t !== 'admin' || isAdmin()) ? t : 'orders';
+}
 async function setHome(sel) {
   const tab = sel.value, prev = st.home;
   st.home = tab;
   const d = await api('staff_set_home', { tab }).catch(e => ({ ok: false, error: e.message }));
   if (!d.ok) { st.home = prev; sel.value = prev; toast('บันทึกไม่สำเร็จ: ' + (d.error || ''), 4000); return; }
-  toast('เปิดแอปครั้งถัดไปจะไปหน้า ' + HOME_LABEL[tab || 'orders']);
+  toast('เปิดแอปครั้งถัดไปจะไปหน้า ' + ((HOME_OPTS.find(x => x[0] === tab) || [])[1] || 'ออเดอร์'));
 }
 
 // ---------------- render ----------------
@@ -2014,7 +2022,7 @@ function renderShop() {
     '</section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>หน้าแรกของฉัน</b><span>เปิดแอปแล้วไปหน้านี้ทันที (ตั้งแยกของแต่ละคน)</span></div>' +
       '<select class="homesel" aria-label="หน้าแรกของฉัน" onchange="setHome(this)">' +
-      Object.keys(HOME_LABEL).filter(k => k !== 'admin' || isAdmin()).map(k => '<option value="' + (k === 'orders' ? '' : k) + '"' + ((st.home || '') === (k === 'orders' ? '' : k) ? ' selected' : '') + '>' + HOME_LABEL[k] + '</option>').join('') +
+      HOME_OPTS.filter(o => o[0] !== 'admin' || isAdmin()).map(o => '<option value="' + o[0] + '"' + ((st.home || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') +
       '</select></div></section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>ป้าย QR สั่งอาหาร</b><span>ลูกค้าสแกนด้วยกล้องมือถือหรือ LINE แล้วเปิดหน้าสั่งอาหารทันที · พิมพ์ขนาด A5</span></div>' +
       '<button class="btn btn-ghost" onclick="openSign()">เปิดป้าย</button></div></section>' +
