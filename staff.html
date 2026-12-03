@@ -1398,6 +1398,22 @@ function renderMenu() {
   $('view').innerHTML = html;
 }
 // ---------------- เพิ่ม / แก้เมนู ----------------
+/** dropdown ของค่าที่มีอยู่ + "+ ใหม่…" (กดแล้วมีช่องพิมพ์) — ค่าจริงอยู่ใน input#id เสมอ */
+function pickField(id, label, list, cur, newLabel, ph, onPick) {
+  const isNew = !cur || list.indexOf(cur) < 0;
+  return '<label>' + label + '<select id="' + id + 'Sel" onchange="pickChange(\'' + id + '\', this' + (onPick ? ', ' + onPick : '') + ')">' +
+      list.map(v => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('') +
+      '<option value="__new"' + (isNew ? ' selected' : '') + '>+ ' + newLabel + '…</option></select>' +
+    '<input id="' + id + '" value="' + esc(cur || '') + '" placeholder="พิมพ์ชื่อ' + newLabel + ' ' + ph + '"' + (isNew ? '' : ' hidden') + '></label>';
+}
+function pickChange(id, sel, onPick) {
+  const inp = $(id), isNew = sel.value === '__new';
+  inp.hidden = !isNew; inp.value = isNew ? '' : sel.value;
+  if (isNew) inp.focus();
+  if (onPick) onPick(inp.value);
+}
+/** เลือกกลุ่มตัวเลือกที่มีอยู่ → ติ๊ก "บังคับเลือก" ตามกลุ่มนั้น */
+function grpPicked(g) { const list = (st.medit && st.medit.opts) || []; if (g && $('oReq')) $('oReq').checked = list.some(x => x.group === g && x.required); }
 st.medit = null;
 function editMenu(id) {
   const m = id ? st.menu.find(x => x.id === id) : null;
@@ -1409,7 +1425,7 @@ function editMenu(id) {
       '<div class="mphoto"><div id="mPv">' + (st.medit.preview ? '<img class="pv" src="' + esc(st.medit.preview) + '" alt="">' : '<div class="pv">📷</div>') + '</div>' +
         '<label class="btn btn-ghost" style="display:inline-flex">ถ่าย / เลือกรูป<input id="mImg" type="file" accept="image/*" hidden onchange="menuPhoto(this)"></label></div>' +
       '<label>ชื่อเมนู *<input id="mName" value="' + esc(m ? m.name : '') + '" placeholder="เช่น ข้าวกะเพราหมู"></label>' +
-      '<label>หมวด<input id="mCat" list="mCats" value="' + esc(m ? m.category : '') + '" placeholder="เช่น ข้าว / เส้น / เมนูเช้า"><datalist id="mCats">' + cats.map(c => '<option value="' + esc(c) + '">').join('') + '</datalist></label>' +
+      pickField('mCat', 'หมวด', cats, m ? m.category : (cats[0] || ''), 'หมวดใหม่', 'เช่น ข้าว / เส้น / เมนูเช้า') +
       '<label>ราคา (บาท) *<input id="mPrice" type="number" inputmode="decimal" min="0" step="1" value="' + (m ? m.price : '') + '"></label>' +
       '<label>รายละเอียด<textarea id="mDesc" rows="2" placeholder="เช่น เผ็ดกลาง · 7:00–10:00">' + esc(m ? m.desc || '' : '') + '</textarea></label>' +
       '<label>จำกัดต่อวัน<input id="mLimit" type="number" inputmode="numeric" min="1" step="1" value="' + (m && m.limit ? m.limit : '') + '" placeholder="เว้นว่าง = ไม่จำกัด"></label>' +
@@ -1786,7 +1802,7 @@ function optEdit(id) {
   const lastG = o ? o.group : (groups[groups.length - 1] || '');
   const reqOf = g => list.some(x => x.group === g && x.required);
   admConfirm(o ? 'แก้ตัวเลือก' : 'เพิ่มตัวเลือก', '<div class="form" style="padding:0">' +
-    '<label>กลุ่ม<input id="oGrp" list="oGrps" value="' + esc(lastG) + '" placeholder="เช่น เนื้อสัตว์ / เพิ่มพิเศษ"><datalist id="oGrps">' + groups.map(g => '<option value="' + esc(g) + '">').join('') + '</datalist></label>' +
+    pickField('oGrp', 'กลุ่ม', groups, lastG, 'กลุ่มใหม่', 'เช่น เนื้อสัตว์ / เพิ่มพิเศษ', 'grpPicked') +
     '<label>ชื่อตัวเลือก<input id="oName" value="' + esc(o ? o.name : '') + '" placeholder="เช่น หมูสับ / ไข่ดาว"></label>' +
     '<label>ราคาเพิ่ม (บาท)<input id="oPrice" type="number" inputmode="decimal" min="0" step="1" value="' + (o ? o.price : 0) + '"></label>' +
     '<label class="ck"><input id="oReq" type="checkbox"' + ((o ? o.required : reqOf(lastG)) ? ' checked' : '') + '>บังคับเลือก 1 อย่างในกลุ่มนี้</label>' +
