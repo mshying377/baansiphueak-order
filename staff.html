@@ -303,6 +303,15 @@
   em.tag.red { background: var(--red-bg); color: var(--red); }
   em.tag.adm { background: var(--brown); color: var(--cream); }
   .morenav button[hidden] { display: none; }
+  .cgrp { display: grid; gap: 10px; padding: 10px; border-radius: 18px; background: #F3EBDF; border: 1px solid #E2D3BF; }
+  .cgh { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 2px 4px; }
+  .cgh > div { display: grid; }
+  .cgh b { font-size: 17px; }
+  .cgh span { font-size: 13px; color: var(--muted); }
+  .cgs { text-align: right; }
+  .cgs span { font-weight: 700; color: var(--ink) !important; font-size: 15px !important; }
+  .cghint { font-size: 13px; background: #FFF4D6; border-radius: 10px; padding: 8px 10px; }
+  .homesel { min-height: 44px; border-radius: 12px; border: 1px solid #C9A88C; padding: 0 10px; font-size: 15px; font-weight: 600; background: #fff; }
   .presets { display: grid; gap: 10px; max-height: 55vh; overflow-y: auto; }
   .presets .pg { display: grid; gap: 6px; }
   .kask .presets label.pgh { border: 0; padding: 0; min-height: 32px; }
@@ -441,7 +450,7 @@ function gate(html) { $('gateMsg').innerHTML = html; $('gate').classList.remove(
 async function login() {
   const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'staff_login', idToken: liff.getIDToken() }) });
   const data = await res.json();
-  if (data.ok) { st.session = data.session; st.name = data.name; applyRole(data.role); store.set('staff_session', data.session); return true; }
+  if (data.ok) { st.session = data.session; st.name = data.name; st.home = data.home || ''; applyRole(data.role); store.set('staff_session', data.session); return true; }
   if (data.pending) {
     document.querySelector('#gate .spin').classList.add('hidden');
     gate('<h2>รอเจ้าของร้านอนุญาต</h2><p>ส่งคำขอของ <b>' + esc(data.name) + '</b> แล้ว<br>ให้เจ้าของร้านเปิดแอปหลังร้าน → <b>เพิ่มเติม → จัดการร้าน → พนักงาน</b> แล้วเปิดสวิตช์ <b>อนุญาต</b> ที่ชื่อนี้</p><button class="btn btn-brown btn-big" onclick="location.reload()">ติ๊กแล้ว ลองใหม่</button>');
@@ -466,7 +475,7 @@ async function boot() {
     if (!st.session && !(await login())) return;
     $('gate').classList.add('hidden'); $('app').classList.remove('hidden');
     await loadOrders(true);
-    show('orders');
+    show(startTab());
     setInterval(() => loadOrders(false), POLL_MS);
     setInterval(kitchenTick, 15000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadOrders(false); keepAwake(); } });
@@ -521,6 +530,7 @@ async function loadOrders(first) {
       return;
     }
     st.rev = d.rev || '';
+    if (d.home !== undefined) st.home = d.home || '';
     const nos = new Set(d.orders.map(o => o.no));
     const waiting = new Set(d.orders.filter(o => o.status === S.WC).map(o => o.no));
     if (st.known) {
@@ -601,6 +611,17 @@ function applyRole(role) {
   $('moreAdmin').hidden = !isAdmin();
   if (!isAdmin() && st.tab === 'admin') { st.tab = 'orders'; document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === 'orders')); }
   return true;
+}
+
+const HOME_LABEL = { orders: 'ออเดอร์', pos: 'หน้าร้าน', kitchen: 'ครัว', menu: 'เมนู', shop: 'ร้าน', admin: 'จัดการร้าน' };
+/** หน้าแรกเมื่อเปิดแอป (พนักงานแต่ละคนตั้งเองที่แท็บ ร้าน) */
+function startTab() { const t = st.home; return t && HOME_LABEL[t] && (t !== 'admin' || isAdmin()) ? t : 'orders'; }
+async function setHome(sel) {
+  const tab = sel.value, prev = st.home;
+  st.home = tab;
+  const d = await api('staff_set_home', { tab }).catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) { st.home = prev; sel.value = prev; toast('บันทึกไม่สำเร็จ: ' + (d.error || ''), 4000); return; }
+  toast('เปิดแอปครั้งถัดไปจะไปหน้า ' + HOME_LABEL[tab || 'orders']);
 }
 
 // ---------------- render ----------------
@@ -695,7 +716,27 @@ function renderOrders() {
   let html = soundBanner();
   if (st.shop && !st.shop.open) html += '<div class="banner closed"><span>ร้านปิดรับออเดอร์อยู่' + (st.shop.message ? ': ' + esc(st.shop.message) : '') + '</span></div>';
   if (!list.length) html += '<div class="empty">ไม่มีออเดอร์ในกลุ่มนี้</div>';
-  html += list.map(o => {
+  if (st.filter === 'check' && list.length) { $('view').innerHTML = html + checkGroups(list); return; }
+  html += list.map(cardHtml).join('');
+  $('view').innerHTML = html;
+}
+/** ตัวกรอง "รอตรวจสลิป": จัดกลุ่มตามคนสั่ง + พ่วงบิลอื่นที่ยังไม่จ่ายของคนเดียวกัน (ช่วยกรณีโอนรวม/โอนแยกหลายบิล) */
+function checkGroups(list) {
+  const groups = new Map();
+  list.forEach(o => { const k = o.uid || ('no:' + o.no); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(o); });
+  return [...groups.entries()].map(([k, wc]) => {
+    const extra = k.indexOf('no:') === 0 ? [] : st.orders.filter(x => x.uid === k && x.status === S.WP);
+    const bills = wc.concat(extra).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    const sum = bills.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const guest = k.indexOf('guest_') === 0;
+    return '<section class="cgrp"><div class="cgh"><div><b>' + esc(wc[0].name || 'ลูกค้า') + '</b>' + (guest ? ' <em class="tag">ไม่ผ่าน LINE</em>' : '') +
+        '<span>' + esc(wc[0].phone || '') + '</span></div><div class="cgs"><b>' + bills.length + ' บิล</b><span>รวม ' + baht(sum) + ' ฿</span></div></div>' +
+      (bills.length > 1 ? '<div class="cghint">ลูกค้าคนนี้มีหลายบิล — ถ้าโอนรวมมาใบเดียว หรือสลิปไปอยู่บิลเดียว: ยืนยันแต่ละบิลด้วย<b>ยอดของบิลนั้น</b> บิลที่ไม่มีสลิปกด "ได้รับเงินแล้ว" แบบโอน · ดูรูปสลิปทุกใบได้ในแชท LINE OA</div>' : '') +
+      bills.map(cardHtml).join('') + '</section>';
+  }).join('');
+}
+function cardHtml(o) {
+  {
     const nx = nextStep(o);
     let btn = '';
     if (o.status === S.WC) btn = '<button class="btn btn-green" onclick="openDetail(\'' + o.no + '\')">ดูสลิป / ยืนยัน</button>';
@@ -718,8 +759,7 @@ function renderOrders() {
       (o.note ? '<div class="note">' + esc(o.note) + '</div>' : '') +
       '</button>' +
       '<div class="r3"><span class="amt">' + baht(o.total) + ' ฿</span>' + btn + '</div></article>';
-  }).join('');
-  $('view').innerHTML = html;
+  }
 }
 function setFilter(id) { st.filter = id; render(); }
 
@@ -1908,6 +1948,10 @@ function renderShop() {
       '<label>ข้อความตอนปิดร้าน<input id="fClosed" type="text" value="' + esc(s.closed_message) + '"></label>' +
       '<button class="btn btn-brown btn-big" onclick="saveTexts(this)">บันทึก</button>' +
     '</section>' +
+    '<section class="card"><div class="setrow"><div class="tx"><b>หน้าแรกของฉัน</b><span>เปิดแอปแล้วไปหน้านี้ทันที (ตั้งแยกของแต่ละคน)</span></div>' +
+      '<select class="homesel" aria-label="หน้าแรกของฉัน" onchange="setHome(this)">' +
+      Object.keys(HOME_LABEL).filter(k => k !== 'admin' || isAdmin()).map(k => '<option value="' + (k === 'orders' ? '' : k) + '"' + ((st.home || '') === (k === 'orders' ? '' : k) ? ' selected' : '') + '>' + HOME_LABEL[k] + '</option>').join('') +
+      '</select></div></section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>ป้าย QR สั่งอาหาร</b><span>ลูกค้าสแกนด้วยกล้องมือถือหรือ LINE แล้วเปิดหน้าสั่งอาหารทันที · พิมพ์ขนาด A5</span></div>' +
       '<button class="btn btn-ghost" onclick="openSign()">เปิดป้าย</button></div></section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>สรุปยอดปิดร้าน</b><span>เงินเข้า โอน / เงินสด · คืนเงิน · ที่ยังค้าง</span></div>' +
