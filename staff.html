@@ -1640,7 +1640,7 @@ function admZones() {
     '<p class="hint">มีโซนเปิดอยู่อย่างน้อย 1 โซน = ลูกค้าต้องเลือกโซนตอนสั่งจัดส่ง และใช้ค่าส่งของโซนนั้น</p>';
 }
 function admZoneEdit(id) {
-  const z = id ? st.adm.zones.find(x => x.id === id) : null;
+  const z = id ? st.adm.zones.find(x => String(x.id) === String(id)) : null;
   admConfirm(z ? 'แก้โซน' : 'เพิ่มโซน', '<div class="form" style="padding:0"><label>ชื่อโซน<input id="zName" value="' + esc(z ? z.name : '') + '" placeholder="เช่น ในหมู่บ้าน / ไม่เกิน 3 กม."></label>' +
     '<label>ค่าส่ง (บาท)<input id="zFee" type="number" inputmode="decimal" min="0" step="1" value="' + (z ? z.fee : '') + '"></label></div>', 'บันทึก', async () => {
     const name = $('zName').value.trim(), fee = $('zFee').value;
@@ -1650,14 +1650,14 @@ function admZoneEdit(id) {
   });
 }
 async function admZoneToggle(id) {
-  const z = st.adm.zones.find(x => x.id === id); if (!z) return;
+  const z = st.adm.zones.find(x => String(x.id) === String(id)); if (!z) return;
   z.on = !z.on; admRedraw();
   if (!await admCall('staff_admin_zone_save', { id, name: z.name, fee: z.fee, on: z.on }, z.name + (z.on ? ' เปิดแล้ว' : ' ปิดแล้ว'))) { z.on = !z.on; admRedraw(); }
 }
 function admZoneDel(id) {
-  const z = st.adm.zones.find(x => x.id === id); if (!z) return;
+  const z = st.adm.zones.find(x => String(x.id) === String(id)); if (!z) return;
   admConfirm('ลบโซน ' + z.name + ' ?', 'ถ้าแค่หยุดส่งชั่วคราว ให้ปิดสวิตช์แทน', 'ลบ', async () => {
-    if (await admCall('staff_admin_zone_delete', { id }, 'ลบโซนแล้ว')) { st.adm.zones = st.adm.zones.filter(x => x.id !== id); admRedraw(); }
+    if (await admCall('staff_admin_zone_delete', { id }, 'ลบโซนแล้ว')) { st.adm.zones = st.adm.zones.filter(x => String(x.id) !== String(id)); admRedraw(); }
   }, true);
 }
 
@@ -1782,7 +1782,7 @@ function drawMenuOpts() {
     '<button class="btn btn-ghost" onclick="optEdit(\'\')">+ เพิ่มตัวเลือก</button>';
 }
 function optEdit(id) {
-  const list = st.medit.opts || [], o = id ? list.find(x => x.id === id) : null, groups = [...new Set(list.map(x => x.group))];
+  const list = st.medit.opts || [], o = id ? list.find(x => String(x.id) === String(id)) : null, groups = [...new Set(list.map(x => x.group))];
   const lastG = o ? o.group : (groups[groups.length - 1] || '');
   const reqOf = g => list.some(x => x.group === g && x.required);
   admConfirm(o ? 'แก้ตัวเลือก' : 'เพิ่มตัวเลือก', '<div class="form" style="padding:0">' +
@@ -1799,9 +1799,9 @@ function optEdit(id) {
   });
 }
 function optDel(id) {
-  const list = st.medit.opts || [], o = list.find(x => x.id === id); if (!o) return;
+  const list = st.medit.opts || [], o = list.find(x => String(x.id) === String(id)); if (!o) return;
   admConfirm('ลบตัวเลือก ' + o.name + ' ?', 'ถ้าแค่หมดชั่วคราว ให้กด "แก้" แล้วเอาติ๊ก "มีของ" ออก หรือกดที่ตัวเลือกในแท็บเมนู', 'ลบ', async () => {
-    if (await admCall('staff_admin_option_delete', { id }, 'ลบตัวเลือกแล้ว')) { st.medit.opts = list.filter(x => x.id !== id); drawMenuOpts(); st.pos.menu = null; loadMenu(); }
+    if (await admCall('staff_admin_option_delete', { id }, 'ลบตัวเลือกแล้ว')) { st.medit.opts = list.filter(x => String(x.id) !== String(id)); drawMenuOpts(); st.pos.menu = null; loadMenu(); }
   }, true);
 }
 function menuDel() {
