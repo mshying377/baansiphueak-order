@@ -303,6 +303,11 @@
   em.tag.red { background: var(--red-bg); color: var(--red); }
   em.tag.adm { background: var(--brown); color: var(--cream); }
   .morenav button[hidden] { display: none; }
+  .presets { display: grid; gap: 10px; max-height: 55vh; overflow-y: auto; }
+  .presets .pg { display: grid; gap: 6px; }
+  .kask .presets label.pgh { border: 0; padding: 0; min-height: 32px; }
+  .kask .presets .pills label.pp { min-height: 40px; padding: 4px 10px; font-size: 15px; font-weight: 600; }
+  .kask .presets .pills label.pp.has { opacity: .55; }
   .btn-red { background: var(--red); color: #fff; }
   .gt { font-size: 17px; color: var(--brown); }
   .statrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1795,7 +1800,7 @@ function drawMenuOpts() {
         os.map(o => '<div class="orow' + (o.on ? '' : ' off') + '"><span class="on">' + esc(o.name) + (o.price ? ' <small>+' + baht(o.price) + ' ฿</small>' : '') + (o.on ? '' : ' <small>(หมด)</small>') + '</span>' +
           '<button class="lnk" onclick="optEdit(\'' + esc(o.id) + '\')">แก้</button><button class="lnk red" onclick="optDel(\'' + esc(o.id) + '\')">ลบ</button></div>').join('') + '</div>';
     }).join('') : '<span class="hint">ยังไม่มีตัวเลือก</span>') +
-    '<button class="btn btn-ghost" onclick="optEdit(\'\')">+ เพิ่มตัวเลือก</button>';
+    '<div class="row2"><button class="btn btn-brown" onclick="optPresets()">เลือกจากตัวเลือกที่มีอยู่</button><button class="btn btn-ghost" onclick="optEdit(\'\')">+ เพิ่มตัวเลือกใหม่</button></div>';
 }
 function optEdit(id) {
   const list = st.medit.opts || [], o = id ? list.find(x => String(x.id) === String(id)) : null, groups = [...new Set(list.map(x => x.group))];
@@ -1814,6 +1819,31 @@ function optEdit(id) {
     if (d) { if (o) Object.assign(o, v); else list.push(Object.assign(v, { id: d.id })); list.forEach(x => { if (x.group === v.group) x.required = v.required; }); st.medit.opts = list; drawMenuOpts(); st.pos.menu = null; loadMenu(); }
   });
 }
+/** เลือกตัวเลือกที่เคยตั้งไว้ในเมนูอื่น (แยกตามกลุ่ม) ติ๊กหลายอันแล้วเพิ่มทีเดียว */
+async function optPresets() {
+  const d = await api('staff_admin_option_presets').catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) { toast('โหลดไม่สำเร็จ: ' + (d.error || ''), 4000); return; }
+  if (!d.groups.length) { toast('ยังไม่มีตัวเลือกในเมนูไหนเลย กด "+ เพิ่มตัวเลือกใหม่" ก่อน', 4000); return; }
+  const have = new Set((st.medit.opts || []).map(o => o.group + '|' + o.name));
+  st.presets = d.groups;
+  const body = '<div class="presets">' + d.groups.map((g, gi) =>
+    '<div class="pg"><label class="ck pgh"><input type="checkbox" onchange="presetGroup(' + gi + ', this.checked)"><b>' + esc(g.group) + '</b>' + (g.required ? ' <em class="tag">บังคับเลือก 1</em>' : '') + '</label>' +
+    '<div class="pills">' + g.items.map((it, ii) => {
+      const has = have.has(g.group + '|' + it.name);
+      return '<label class="pp' + (has ? ' has' : '') + '"><input type="checkbox" name="pre" data-g="' + gi + '" data-i="' + ii + '"' + (has ? ' disabled' : '') + '>' +
+        esc(it.name) + (it.price ? ' +' + baht(it.price) : '') + (has ? ' <small>(มีแล้ว)</small>' : '') + '</label>';
+    }).join('') + '</div></div>').join('') + '</div>';
+  admConfirm('เลือกตัวเลือกให้ ' + (st.menu && (st.menu.find(m => m.id === st.medit.id) || {}).name || st.medit.id), body, 'เพิ่มที่ติ๊ก', async () => {
+    const items = [...document.querySelectorAll('#kAsk input[name="pre"]:checked')].map(x => {
+      const g = st.presets[Number(x.dataset.g)], it = g.items[Number(x.dataset.i)];
+      return { group: g.group, name: it.name, price: it.price, required: g.required };
+    });
+    if (!items.length) { toast('ยังไม่ได้ติ๊กตัวเลือก', 2500); return; }
+    const r = await admCall('staff_admin_option_add_many', { menuId: st.medit.id, items }, 'เพิ่มแล้ว ' + items.length + ' ตัวเลือก');
+    if (r) { await loadMenuOpts(st.medit.id); st.pos.menu = null; loadMenu(); }
+  });
+}
+function presetGroup(gi, on) { document.querySelectorAll('#kAsk input[name="pre"][data-g="' + gi + '"]:not(:disabled)').forEach(x => { x.checked = on; }); }
 function optDel(id) {
   const list = st.medit.opts || [], o = list.find(x => String(x.id) === String(id)); if (!o) return;
   admConfirm('ลบตัวเลือก ' + o.name + ' ?', 'ถ้าแค่หมดชั่วคราว ให้กด "แก้" แล้วเอาติ๊ก "มีของ" ออก หรือกดที่ตัวเลือกในแท็บเมนู', 'ลบ', async () => {
