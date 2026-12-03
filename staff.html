@@ -283,6 +283,47 @@
   .pdone { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 24px 16px; }
   .pdone .bigq { font-size: 64px; font-weight: 700; line-height: 1; color: var(--brown); }
   .form .row2 { display: flex; gap: 8px; flex-wrap: wrap; }
+  .admchips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 12px; padding: 0 16px; }
+  .admchips::-webkit-scrollbar { display: none; }
+  .achip { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #C9A88C; background: #fff; color: var(--ink); font-weight: 600; font-size: 14px; position: relative; }
+  .achip.on { background: var(--brown); color: var(--cream); border-color: var(--brown); }
+  .adot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: #C62828; }
+  #admBody { display: grid; gap: 12px; }
+  .ann { padding: 12px 14px; background: #FFF4D6; border: 1px solid #E9C46A; font-weight: 600; }
+  .setrow.pend { background: #FFF8E6; }
+  .setrow .acts { display: flex; gap: 14px; margin-top: 2px; }
+  .lnk { border: 0; background: none; padding: 6px 0; min-height: 32px; color: var(--blue); font-weight: 600; font-size: 14px; text-decoration: underline; }
+  .lnk.red { color: var(--red); }
+  .swl { display: grid; justify-items: center; gap: 2px; }
+  .swl small { font-size: 12px; color: var(--muted); }
+  .sw:disabled { opacity: .45; }
+  .rowbtn { width: 100%; border: 0; background: none; text-align: left; color: inherit; font: inherit; }
+  .chev { font-size: 24px; color: var(--muted); }
+  em.tag { font-style: normal; font-size: 12px; font-weight: 600; }
+  em.tag.red { background: var(--red-bg); color: var(--red); }
+  .btn-red { background: var(--red); color: #fff; }
+  .gt { font-size: 17px; color: var(--brown); }
+  .statrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat2 { background: #fff; border-radius: 14px; padding: 10px 12px; display: grid; box-shadow: 0 1px 3px rgba(43,33,26,.12); }
+  .stat2 span { font-size: 13px; color: var(--muted); }
+  .stat2 b { font-size: 20px; }
+  .ptab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .ptab th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .ptab td { padding: 8px 10px; border-bottom: 1px solid #EFE8DF; vertical-align: top; }
+  .ptab td small { display: block; color: var(--muted); font-size: 12px; }
+  .ptab .r { text-align: right; white-space: nowrap; font-weight: 700; }
+  .ptab .neg { color: var(--red); }
+  .ogrp { display: grid; gap: 2px; padding: 6px 0; border-bottom: 1px solid #EFE8DF; }
+  .ogrp .g { font-weight: 700; }
+  .orow { display: flex; align-items: center; gap: 14px; }
+  .orow .on { flex: 1; }
+  .orow.off .on { color: var(--muted); text-decoration: line-through; }
+  .orow small { color: var(--muted); }
+  .form label.ck, .kask label.ck { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .form label.ck input { width: 22px; height: 22px; }
+  .kask .form label { display: grid; border: 0; padding: 0; min-height: 0; }
+  .kask .form label.ck { display: flex; border: 1px solid var(--line); padding: 6px 10px; min-height: 48px; }
+  .kask .form input:not([type=checkbox]) { min-height: 48px; font-size: 17px; width: 100%; }
   #print { display: none; }
   @media print {
     @page { size: 58mm auto; margin: 2mm; }
@@ -336,6 +377,7 @@
   <div id="moreNav" class="morenav hidden" role="menu">
     <button role="menuitem" data-tab="menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 9h16M9 9v11"/></svg>เมนู</button>
     <button role="menuitem" data-tab="shop"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l2-6h14l2 6M4 10v10h16V10M3 10h18M10 20v-5h4v5"/></svg>ร้าน</button>
+    <button role="menuitem" data-tab="admin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>จัดการร้าน</button>
   </div>
   <div id="moreShade" class="moreshade hidden" onclick="toggleMore(false)"></div>
 </div>
@@ -349,7 +391,7 @@
 
 <script>
 const LIFF_ID = '2012891211-4Wt0T309';
-const API_URL = 'https://script.google.com/macros/s/AKfycbytli19qHf76Inkxer2ZnNAd0MUNqNQLkisNxF55F6p8_myaHYPvbMtvwP-2XLx4ASoGw/exec';
+const API_URL = 'https://baansiphueak-api.mshying377.workers.dev/';
 const POLL_MS = 20000;
 const S = { WP: 'รอชำระ', WC: 'รอตรวจสลิป', PD: 'ชำระแล้ว', CK: 'กำลังทำ', RD: 'พร้อมรับ/กำลังส่ง', DN: 'เสร็จสิ้น', CN: 'ยกเลิก' };
 const ST_CLASS = { [S.WP]: 'st-wp', [S.WC]: 'st-wc', [S.PD]: 'st-pd', [S.CK]: 'st-ck', [S.RD]: 'st-rd', [S.DN]: 'st-dn', [S.CN]: 'st-cn' };
@@ -395,7 +437,7 @@ async function login() {
   if (data.ok) { st.session = data.session; st.name = data.name; store.set('staff_session', data.session); return true; }
   if (data.pending) {
     document.querySelector('#gate .spin').classList.add('hidden');
-    gate('<h2>รอเจ้าของร้านอนุญาต</h2><p>ส่งคำขอของ <b>' + esc(data.name) + '</b> แล้ว<br>ให้เจ้าของร้านเปิด Google Sheet แท็บ <b>Staff</b> แล้วติ๊กช่อง <b>อนุญาต</b> ที่ชื่อนี้</p><button class="btn btn-brown btn-big" onclick="location.reload()">ติ๊กแล้ว ลองใหม่</button>');
+    gate('<h2>รอเจ้าของร้านอนุญาต</h2><p>ส่งคำขอของ <b>' + esc(data.name) + '</b> แล้ว<br>ให้เจ้าของร้านเปิดแอปหลังร้าน → <b>เพิ่มเติม → จัดการร้าน → พนักงาน</b> แล้วเปิดสวิตช์ <b>อนุญาต</b> ที่ชื่อนี้</p><button class="btn btn-brown btn-big" onclick="location.reload()">ติ๊กแล้ว ลองใหม่</button>');
     return false;
   }
   if (data.auth) { liff.logout(); liff.login({ redirectUri: location.href }); return false; }
@@ -462,8 +504,15 @@ function alertNew(n, what) {
 async function loadOrders(first) {
   if (st.busy && !first) return;
   try {
-    const d = await api('staff_orders');
+    const d = await api('staff_orders', { rev: first ? '' : (st.rev || '') });
     if (!d.ok) { if (first) throw new Error(d.error); return; }
+    if (d.same) {   // ไม่มีอะไรเปลี่ยนตั้งแต่รอบก่อน — อัปเดตแค่ร้านเปิด/ปิดตามเวลา + นาฬิกา
+      if (st.shop) { st.shop.open = d.open; st.shop.message = d.message; st.shop.now = d.now; }
+      if (d.now) st.clockOff = d.now - Date.now();
+      if (st.tab === 'kitchen' || st.tab === 'orders') render(); else badgeOnly();
+      return;
+    }
+    st.rev = d.rev || '';
     const nos = new Set(d.orders.map(o => o.no));
     const waiting = new Set(d.orders.filter(o => o.status === S.WC).map(o => o.no));
     if (st.known) {
@@ -480,7 +529,7 @@ async function loadOrders(first) {
     if (d.shop && d.shop.now) st.clockOff = d.shop.now - Date.now();
     setTimeout(queueScans, 0);
     // หน้าร้านมีช่องพิมพ์ — อย่าวาดทับระหว่างพิมพ์ อัปเดตแค่ตัวเลขด้านบน
-    if (st.tab === 'shop' && !first) { renderStats(); badgeOnly(); } else if (st.tab === 'pos' && !first) badgeOnly(); else render();
+    if (st.tab === 'shop' && !first) { renderStats(); badgeOnly(); } else if ((st.tab === 'pos' || st.tab === 'admin') && !first) badgeOnly(); else render();
     if (st.openNo) renderDetail(false);
   } catch (err) {
     if (first) throw err;
@@ -518,6 +567,7 @@ async function runScans() {
 async function readQR(src) {
   if (typeof jsQR !== 'function') return null;
   const img = new Image();
+  if (!/^data:/.test(src)) img.crossOrigin = 'anonymous';   // รูปจาก Worker — ต้องมีถึงจะอ่าน QR บน canvas ได้
   img.src = src;
   try { await img.decode(); } catch (e) { return ''; }
   const big = Math.max(img.naturalWidth, img.naturalHeight);
@@ -539,13 +589,14 @@ function show(tab) {
   st.tab = tab;
   document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   // เมนู / ร้าน อยู่ใต้ปุ่ม "เพิ่มเติม" — ปุ่มนั้นเป็นสีเข้มและขึ้นชื่อแท็บที่เปิดอยู่
-  const inMore = tab === 'menu' || tab === 'shop';
+  const inMore = tab === 'menu' || tab === 'shop' || tab === 'admin';
   $('moreBtn').classList.toggle('on', inMore);
-  $('moreLbl').textContent = inMore ? { menu: 'เมนู', shop: 'ร้าน' }[tab] : 'เพิ่มเติม';
+  $('moreLbl').textContent = inMore ? { menu: 'เมนู', shop: 'ร้าน', admin: 'จัดการ' }[tab] : 'เพิ่มเติม';
   toggleMore(false);
   if (tab === 'menu' && !st.menu) loadMenu();
   if (tab === 'pos') loadPosMenu();
   render(); window.scrollTo(0, 0);
+  if (tab === 'admin') admGo(st.adm.sec);
 }
 document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
 function toggleMore(open) {
@@ -559,7 +610,7 @@ function render() {
   const badge = $('shopBadge');
   if (shop) { badge.textContent = shop.open ? 'ร้านเปิดอยู่' : 'ร้านปิดอยู่'; badge.classList.toggle('closed', !shop.open); }
   $('hello').textContent = 'บ้านสีเผือก · ' + (st.name || 'หลังร้าน');
-  $('title').textContent = { orders: 'ออเดอร์วันนี้', pos: 'ขายหน้าร้าน', kitchen: 'คิวครัว', menu: 'เมนู', shop: 'ร้าน' }[st.tab];
+  $('title').textContent = { orders: 'ออเดอร์วันนี้', pos: 'ขายหน้าร้าน', kitchen: 'คิวครัว', menu: 'เมนู', shop: 'ร้าน', admin: 'จัดการร้าน' }[st.tab];
   document.body.classList.toggle('kwide', st.tab === 'kitchen');
   kitchenDot();
   $('chips').classList.toggle('hidden', st.tab !== 'orders');
@@ -573,6 +624,7 @@ function render() {
   if (st.tab === 'pos') renderPos();
   if (st.tab === 'menu') renderMenu();
   if (st.tab === 'shop') renderShop();
+  if (st.tab === 'admin') renderAdmin();
 }
 
 function badgeOnly() {
@@ -1351,20 +1403,28 @@ function editMenu(id) {
         '<label><input id="mRec" type="checkbox"' + (m && m.recommended ? ' checked' : '') + '>เมนูแนะนำ ⭐</label>' +
         '<label><input id="mShow" type="checkbox"' + (m && m.showOnly ? ' checked' : '') + '><span>โชว์อย่างเดียว <small>(ไม่รับสั่งออนไลน์ ขายหน้าร้าน)</small></span></label>' +
       '</div>' +
-      (m && m.options.length ? '<span class="hint">ตัวเลือก (เช่น หมู / ไก่ / ไข่ดาว) แก้ใน Google Sheet แท็บ Options</span>' : '<span class="hint">ถ้าเมนูนี้มีตัวเลือก (เช่น หมู / ไก่) เพิ่มใน Google Sheet แท็บ Options</span>') +
-    '</div></div>' +
+    '</div>' +
+    '<div class="card form"><b class="gt">ตัวเลือก</b><span class="hint">เช่น เนื้อสัตว์: หมู / ไก่ (บังคับเลือก 1) · เพิ่มพิเศษ: ไข่ดาว +10</span>' +
+      (m ? '<div id="mOpts" class="pgroup"><span class="hint">กำลังโหลด…</span></div>' : '<span class="hint">กด "บันทึกเมนู" ก่อน แล้วเปิดเมนูนี้อีกครั้งเพื่อเพิ่มตัวเลือก</span>') + '</div>' +
+    (m ? '<button class="btn btn-danger" onclick="menuDel()">ลบเมนูนี้</button>' : '') + '</div>' +
     '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="mSave" onclick="saveMenuItem()">บันทึกเมนู</button></div>';
   sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  if (m) loadMenuOpts(m.id);
 }
 /** ย่อรูปในเครื่องก่อนส่ง (ด้านยาวสุด 1000px, JPEG) */
 function menuPhoto(input) {
   const f = input.files && input.files[0]; if (!f) return;
   const img = new Image(), url = URL.createObjectURL(f);
   img.onload = () => {
-    const sc = Math.min(1, 1000 / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    st.medit.image = c.toDataURL('image/jpeg', 0.82);
+    // 2 ขนาด: รูปใหญ่ 800px (ดูเต็ม) + รูปเล็ก 400px (หน้ารายการเมนู โหลดเร็ว ~25–40 KB)
+    const shrink = (max, q) => {
+      const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', q);
+    };
+    st.medit.image = shrink(800, 0.75);
+    st.medit.thumb = shrink(400, 0.72);
     $('mPv').innerHTML = '<img class="pv" src="' + st.medit.image + '" alt="">';
     URL.revokeObjectURL(url);
   };
@@ -1381,7 +1441,7 @@ async function saveMenuItem() {
   if (item.price === '' || Number(item.price) < 0) { toast('กรุณาใส่ราคา', 3000); $('mPrice').focus(); return; }
   const btn = $('mSave'); btn.disabled = true; btn.textContent = st.medit.image ? 'กำลังอัปโหลดรูป…' : 'กำลังบันทึก…';
   try {
-    const d = await api('staff_menu_save', { item, image: st.medit.image || undefined });
+    const d = await api('staff_menu_save', { item, image: st.medit.image || undefined, thumb: st.medit.image ? st.medit.thumb : undefined });
     if (!d.ok) throw new Error(d.error);
     toast((item.id ? 'แก้ ' : 'เพิ่ม ') + item.name + ' แล้ว (' + d.id + ')');
     closeSign(); st.pos.menu = null; loadMenu();
@@ -1401,6 +1461,327 @@ async function toggleOpt(id, row) {
   const d = await api('staff_toggle', { kind: 'option', id, row, name: o.name, on: o.on }).catch(e => ({ ok: false, error: e.message }));
   if (!d.ok) { o.on = !o.on; renderMenu(); toast('บันทึกไม่สำเร็จ: ' + d.error, 4000); if (/โหลดหน้าใหม่/.test(d.error || '')) { st.menu = null; loadMenu(); } }
   else toast(o.name + (o.on ? ' มีแล้ว' : ' หมดแล้ว'));
+}
+
+// ---------------- จัดการร้าน (แทน Google Sheet) ----------------
+const ADM_SECS = [['staff', 'พนักงาน'], ['cust', 'ลูกค้า'], ['zones', 'โซนจัดส่ง'], ['cfg', 'ตั้งค่าร้าน'], ['pay', 'สมุดเงิน'], ['export', 'ส่งออก']];
+st.adm = { sec: 'staff', staff: null, me: '', cust: null, q: '', zones: null, cfg: null, pay: null, day: '', err: '' };
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const nowDate = () => new Date(Date.now() + (st.clockOff || 0));
+
+function renderAdmin() {
+  const a = st.adm;
+  $('view').innerHTML = '<div class="admchips" role="tablist" aria-label="หัวข้อจัดการร้าน">' + ADM_SECS.map(s =>
+      '<button role="tab" aria-selected="' + (a.sec === s[0]) + '" class="achip' + (a.sec === s[0] ? ' on' : '') + '" onclick="admGo(\'' + s[0] + '\')">' + s[1] +
+      (s[0] === 'staff' && a.staff && a.staff.some(x => !x.allowed) ? '<i class="adot" aria-label="มีคนรออนุญาต"></i>' : '') + '</button>').join('') + '</div>' +
+    '<div id="admBody">' + admBody() + '</div>';
+}
+function admRedraw() { if (st.tab === 'admin') renderAdmin(); }
+function admGo(sec) {
+  st.adm.sec = sec; st.adm.err = ''; renderAdmin();
+  const need = { staff: 'staff', cust: 'cust', zones: 'zones', cfg: 'cfg', pay: 'pay' }[sec];
+  if (need && st.adm[need] == null) admLoad(sec);
+}
+async function admLoad(sec) {
+  const a = st.adm; a.err = '';
+  try {
+    let d;
+    if (sec === 'staff') { d = await api('staff_admin_staff_list'); if (d.ok) { a.staff = d.staff; a.me = d.me; } }
+    if (sec === 'cust') { d = await api('staff_admin_customers', { q: a.q }); if (d.ok) a.cust = d.customers; }
+    if (sec === 'zones') { d = await api('staff_admin_zones'); if (d.ok) a.zones = d.zones; }
+    if (sec === 'cfg') { d = await api('staff_admin_config'); if (d.ok) a.cfg = d.config; }
+    if (sec === 'pay') { if (!a.day) a.day = ymd(nowDate()); d = await api('staff_admin_payments', { day: a.day }); if (d.ok) a.pay = d; }
+    if (d && !d.ok) throw new Error(d.error);
+  } catch (err) { a.err = 'โหลดไม่สำเร็จ: ' + (err.message || err); }
+  if (a.sec === sec) admRedraw();
+}
+function admBody() {
+  const a = st.adm, sec = a.sec;
+  const wait = '<div class="card empty"><div class="spin" aria-hidden="true"></div>กำลังโหลด…</div>';
+  const err = a.err ? '<div class="card empty">' + esc(a.err) + '<button class="btn btn-ghost" onclick="admLoad(\'' + sec + '\')">ลองใหม่</button></div>' : '';
+  if (sec === 'export') return admExport();
+  const data = { staff: a.staff, cust: a.cust, zones: a.zones, cfg: a.cfg, pay: a.pay }[sec];
+  if (data == null) return err || wait;
+  return { staff: admStaff, cust: admCust, zones: admZones, cfg: admCfg, pay: admPay }[sec]();
+}
+/** กล่องถามยืนยัน (ใช้กล่อง kAsk ร่วมกับครัว) */
+function admConfirm(title, text, okLabel, fn, danger) {
+  st.admOk = fn;
+  $('kAsk').innerHTML = '<div class="box"><h3 id="kAskT">' + esc(title) + '</h3>' + (text ? '<div>' + text + '</div>' : '') +
+    '<div class="row"><button class="btn btn-ghost" onclick="admClose()">ยกเลิก</button><button class="btn ' + (danger ? 'btn-red' : 'btn-brown') + '" onclick="admOkGo(this)">' + esc(okLabel) + '</button></div></div>';
+  $('kAsk').classList.remove('hidden');
+}
+function admClose() { $('kAsk').classList.add('hidden'); st.admOk = null; }
+async function admOkGo(btn) { const fn = st.admOk; if (!fn) return; btn.disabled = true; try { await fn(); } finally { if (st.admOk === fn) admClose(); } }
+async function admCall(action, extra, okMsg) {
+  const d = await api(action, extra).catch(e => ({ ok: false, error: e.message }));
+  if (!d.ok) { toast('บันทึกไม่สำเร็จ: ' + (d.error || ''), 5000); return null; }
+  if (okMsg) toast(okMsg);
+  return d;
+}
+
+// --- พนักงาน ---
+function admStaff() {
+  const a = st.adm, list = a.staff;
+  const pend = list.filter(x => !x.allowed).length;
+  return (pend ? '<div class="card ann">มีคนขอใช้แอปหลังร้าน ' + pend + ' คน — เปิดสวิตช์ "อนุญาต" ถ้าเป็นพนักงานของร้าน ถ้าไม่รู้จักให้กดลบ</div>' : '') +
+    '<section class="card">' + (list.length ? list.map(x => {
+      const self = x.userId === a.me;
+      return '<div class="setrow' + (x.allowed ? '' : ' pend') + '"><div class="tx"><b>' + esc(x.name || x.lineName || 'ไม่มีชื่อ') + (self ? ' <small>(คุณ)</small>' : '') + '</b>' +
+        '<span>LINE: ' + esc(x.lineName || '-') + ' · ' + (x.allowed ? 'เข้าใช้ล่าสุด ' + esc(x.lastSeen || '-') : 'ขอสิทธิ์เมื่อ ' + esc(x.requestedAt || '-')) + '</span>' +
+        '<span class="acts"><button class="lnk" onclick="admStaffName(\'' + esc(x.userId) + '\')">เปลี่ยนชื่อ</button>' + (self ? '' : '<button class="lnk red" onclick="admStaffDel(\'' + esc(x.userId) + '\')">ลบ</button>') + '</span></div>' +
+        '<div class="swl"><button class="sw" aria-pressed="' + !!x.allowed + '" aria-label="อนุญาต ' + esc(x.name || x.lineName) + '"' + (self ? ' disabled' : '') + ' onclick="admStaffAllow(\'' + esc(x.userId) + '\')"></button><small>' + (x.allowed ? 'อนุญาต' : 'รอ') + '</small></div></div>';
+    }).join('') : '<div class="setrow"><div class="tx"><span>ยังไม่มีพนักงาน</span></div></div>') + '</section>' +
+    '<p class="hint">พนักงานใหม่: ให้เปิดลิงก์แอปหลังร้านใน LINE ของตัวเอง แล้วชื่อจะขึ้นที่นี่ให้กดอนุญาต · ปิดสิทธิ์ตัวเองไม่ได้ (กันเผลอล็อกตัวเองออก)</p>';
+}
+async function admStaffAllow(id) {
+  const x = st.adm.staff.find(s => s.userId === id); if (!x) return;
+  x.allowed = !x.allowed; admRedraw();
+  const d = await admCall('staff_admin_staff_set', { userId: id, allowed: x.allowed }, (x.name || x.lineName) + (x.allowed ? ' ใช้งานได้แล้ว' : ' ถูกปิดสิทธิ์แล้ว'));
+  if (!d) { x.allowed = !x.allowed; admRedraw(); }
+}
+function admStaffName(id) {
+  const x = st.adm.staff.find(s => s.userId === id); if (!x) return;
+  admConfirm('เปลี่ยนชื่อพนักงาน', '<div class="form" style="padding:0"><label>ชื่อที่ใช้ในร้าน<input id="aName" value="' + esc(x.name || x.lineName) + '" maxlength="40"></label><span class="hint">ชื่อนี้ขึ้นเป็น "ผู้บันทึก" ในสมุดเงิน</span></div>', 'บันทึก', async () => {
+    const name = $('aName').value.trim(); if (!name) { toast('กรุณาใส่ชื่อ'); return; }
+    if (await admCall('staff_admin_staff_set', { userId: id, name }, 'บันทึกชื่อแล้ว')) { x.name = name; admRedraw(); }
+  });
+  setTimeout(() => $('aName') && $('aName').focus(), 50);
+}
+function admStaffDel(id) {
+  const x = st.adm.staff.find(s => s.userId === id); if (!x) return;
+  admConfirm('ลบ ' + (x.name || x.lineName) + ' ?', 'คนนี้จะเข้าแอปหลังร้านไม่ได้ ถ้าเปิดลิงก์อีกจะขึ้นเป็นคำขอใหม่ให้อนุญาต', 'ลบ', async () => {
+    if (await admCall('staff_admin_staff_delete', { userId: id }, 'ลบแล้ว')) { st.adm.staff = st.adm.staff.filter(s => s.userId !== id); admRedraw(); }
+  }, true);
+}
+
+// --- ลูกค้า ---
+function admCust() {
+  const a = st.adm, list = a.cust;
+  return '<form class="card form" onsubmit="event.preventDefault();admCustFind()"><div class="row2"><input id="aQ" type="search" style="flex:1" value="' + esc(a.q) + '" placeholder="ค้นหาชื่อ / เบอร์โทร"><button class="btn btn-brown">ค้นหา</button></div></form>' +
+    '<section class="card">' + (list.length ? list.map(c =>
+      '<button class="setrow rowbtn" onclick="admCustEdit(\'' + esc(c.userId) + '\')"><div class="tx"><b>' + esc(c.name || c.lineName || '-') +
+        (c.blocked ? ' <em class="tag red">บล็อก</em>' : '') + (c.locked ? ' <em class="tag">ล็อก</em>' : '') + '</b>' +
+        '<span>' + esc([c.phone, c.lineName && c.lineName !== c.name ? 'LINE: ' + c.lineName : ''].filter(Boolean).join(' · ') || '-') + '</span>' +
+        '<span>' + c.orders + ' ออเดอร์ · ' + baht(c.total) + ' ฿' + (c.lastOrder ? ' · ล่าสุด ' + esc(c.lastOrder) : '') + '</span></div><span class="chev" aria-hidden="true">›</span></button>').join('')
+      : '<div class="setrow"><div class="tx"><span>' + (a.q ? 'ไม่พบลูกค้าที่ตรงกับ "' + esc(a.q) + '"' : 'ยังไม่มีลูกค้า') + '</span></div></div>') + '</section>' +
+    (list.length >= 100 ? '<p class="hint">แสดง 100 คนล่าสุด — พิมพ์ค้นหาเพื่อหาคนอื่น</p>' : '') +
+    '<p class="hint">ล็อก = ใช้ชื่อ/เบอร์/ที่อยู่ตามที่ร้านแก้ไว้ ลูกค้าแก้เองไม่ได้ · บล็อก = สั่งอาหารไม่ได้</p>';
+}
+function admCustFind() { st.adm.q = $('aQ').value.trim(); st.adm.cust = null; renderAdmin(); admLoad('cust'); }
+function admCustEdit(id) {
+  const c = st.adm.cust.find(x => x.userId === id); if (!c) return;
+  const sw = (idn, on, t, s) => '<div class="setrow" style="padding:6px 0"><div class="tx"><b>' + t + '</b><span>' + s + '</span></div><button class="sw" id="' + idn + '" aria-pressed="' + !!on + '" aria-label="' + t + '" onclick="this.setAttribute(\'aria-pressed\', this.getAttribute(\'aria-pressed\')!==\'true\')"></button></div>';
+  const sh = $('posSheet');
+  sh.innerHTML = '<div class="sheet-head"><button class="icon-btn" onclick="closeSign()" aria-label="ปิด">✕</button><div class="t"><b id="pTitle">' + esc(c.name || c.lineName || 'ลูกค้า') + '</b><span>LINE: ' + esc(c.lineName || '-') + ' · ' + c.orders + ' ออเดอร์ · ' + baht(c.total) + ' ฿</span></div></div>' +
+    '<div class="sheet-body"><div class="card form">' +
+      '<label>ชื่อผู้รับ<input id="cName" value="' + esc(c.name) + '"></label>' +
+      '<label>เบอร์โทร<input id="cPhone" type="tel" inputmode="tel" value="' + esc(c.phone) + '"></label>' +
+      '<label>ที่อยู่<textarea id="cAddr" rows="3">' + esc(c.address) + '</textarea></label>' +
+      '<label>หมายเหตุร้าน <small style="font-weight:400">(ลูกค้าไม่เห็น)</small><textarea id="cNote" rows="2" placeholder="เช่น ชอบไม่เผ็ด / บ้านประตูสีเขียว">' + esc(c.note) + '</textarea></label>' +
+      sw('cLock', c.locked, 'ล็อกข้อมูล', 'ลูกค้าแก้ชื่อ/เบอร์/ที่อยู่เองไม่ได้') +
+      sw('cBlock', c.blocked, 'บล็อก', 'สั่งอาหารไม่ได้ (เช่น สั่งแล้วไม่จ่ายบ่อย)') +
+    '</div>' +
+    '<button class="btn btn-danger" onclick="admCustDel(\'' + esc(c.userId) + '\')">ลบข้อมูลลูกค้าคนนี้ (ลูกค้าขอตาม PDPA)</button></div>' +
+    '<div class="sheet-foot one"><button class="btn btn-green btn-big" id="cSave" onclick="admCustSave(\'' + esc(c.userId) + '\')">บันทึก</button></div>';
+  sh.classList.remove('hidden'); document.body.style.overflow = 'hidden';
+}
+async function admCustSave(id) {
+  const c = st.adm.cust.find(x => x.userId === id); if (!c) return;
+  const v = { userId: id, name: $('cName').value.trim(), phone: $('cPhone').value.trim(), address: $('cAddr').value.trim(), note: $('cNote').value.trim(),
+    locked: $('cLock').getAttribute('aria-pressed') === 'true', blocked: $('cBlock').getAttribute('aria-pressed') === 'true' };
+  const btn = $('cSave'); btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  if (await admCall('staff_admin_customer_set', v, 'บันทึกแล้ว')) { Object.assign(c, v); closeSign(); admRedraw(); }
+  else { btn.disabled = false; btn.textContent = 'บันทึก'; }
+}
+function admCustDel(id) {
+  const c = st.adm.cust.find(x => x.userId === id); if (!c) return;
+  admConfirm('ลบข้อมูล ' + (c.name || c.lineName) + ' ?', 'ลบชื่อ เบอร์ ที่อยู่ และหมายเหตุของลูกค้าคนนี้ <b>กู้คืนไม่ได้</b><br><small>ออเดอร์เก่ายังอยู่ในสมุดเงิน/ยอดขาย ถ้าลูกค้าสั่งใหม่ต้องกรอกข้อมูลใหม่</small>', 'ลบถาวร', async () => {
+    if (await admCall('staff_admin_customer_delete', { userId: id }, 'ลบข้อมูลลูกค้าแล้ว')) { st.adm.cust = st.adm.cust.filter(x => x.userId !== id); closeSign(); admRedraw(); }
+  }, true);
+}
+
+// --- โซนจัดส่ง ---
+function admZones() {
+  const list = st.adm.zones;
+  return '<section class="card">' + (list.length ? list.map(z =>
+      '<div class="setrow"><div class="tx"><b>' + esc(z.name) + '</b><span>ค่าส่ง ' + baht(z.fee) + ' ฿' + (z.on ? '' : ' · ปิดอยู่') + '</span>' +
+      '<span class="acts"><button class="lnk" onclick="admZoneEdit(\'' + esc(z.id) + '\')">แก้</button><button class="lnk red" onclick="admZoneDel(\'' + esc(z.id) + '\')">ลบ</button></span></div>' +
+      '<button class="sw" aria-pressed="' + !!z.on + '" aria-label="เปิดใช้ ' + esc(z.name) + '" onclick="admZoneToggle(\'' + esc(z.id) + '\')"></button></div>').join('')
+    : '<div class="setrow"><div class="tx"><b>ยังไม่มีโซน</b><span>ทุกที่อยู่คิดค่าส่งเท่ากัน ' + baht(st.shop && st.shop.delivery_fee != null ? st.shop.delivery_fee : (st.adm.cfg ? st.adm.cfg.delivery_fee : '')) + ' ฿ (ตั้งที่ "ตั้งค่าร้าน")</span></div></div>') + '</section>' +
+    '<button class="btn btn-brown btn-big" onclick="admZoneEdit(\'\')">+ เพิ่มโซน</button>' +
+    '<p class="hint">มีโซนเปิดอยู่อย่างน้อย 1 โซน = ลูกค้าต้องเลือกโซนตอนสั่งจัดส่ง และใช้ค่าส่งของโซนนั้น</p>';
+}
+function admZoneEdit(id) {
+  const z = id ? st.adm.zones.find(x => x.id === id) : null;
+  admConfirm(z ? 'แก้โซน' : 'เพิ่มโซน', '<div class="form" style="padding:0"><label>ชื่อโซน<input id="zName" value="' + esc(z ? z.name : '') + '" placeholder="เช่น ในหมู่บ้าน / ไม่เกิน 3 กม."></label>' +
+    '<label>ค่าส่ง (บาท)<input id="zFee" type="number" inputmode="decimal" min="0" step="1" value="' + (z ? z.fee : '') + '"></label></div>', 'บันทึก', async () => {
+    const name = $('zName').value.trim(), fee = $('zFee').value;
+    if (!name || fee === '' || Number(fee) < 0) { toast('กรุณาใส่ชื่อโซนและค่าส่ง', 3000); return; }
+    const d = await admCall('staff_admin_zone_save', { id: z ? z.id : '', name, fee: Number(fee), on: z ? z.on : true }, 'บันทึกโซนแล้ว');
+    if (d) { st.adm.zones = null; admRedraw(); admLoad('zones'); }
+  });
+}
+async function admZoneToggle(id) {
+  const z = st.adm.zones.find(x => x.id === id); if (!z) return;
+  z.on = !z.on; admRedraw();
+  if (!await admCall('staff_admin_zone_save', { id, name: z.name, fee: z.fee, on: z.on }, z.name + (z.on ? ' เปิดแล้ว' : ' ปิดแล้ว'))) { z.on = !z.on; admRedraw(); }
+}
+function admZoneDel(id) {
+  const z = st.adm.zones.find(x => x.id === id); if (!z) return;
+  admConfirm('ลบโซน ' + z.name + ' ?', 'ถ้าแค่หยุดส่งชั่วคราว ให้ปิดสวิตช์แทน', 'ลบ', async () => {
+    if (await admCall('staff_admin_zone_delete', { id }, 'ลบโซนแล้ว')) { st.adm.zones = st.adm.zones.filter(x => x.id !== id); admRedraw(); }
+  }, true);
+}
+
+// --- ตั้งค่าร้าน ---
+const NOTE_MODES = ['รับที่ร้าน', 'ทานที่ร้าน', 'จัดส่ง'];
+const NOTIFY_ST = ['ชำระแล้ว', 'กำลังทำ', 'พร้อมรับ/กำลังส่ง', 'เสร็จสิ้น', 'ยกเลิก'];
+const CFG_GROUPS = [
+  ['ข้อมูลร้าน', [
+    ['shop_name', 'text', 'ชื่อร้าน', 'แสดงบนหน้าเมนูและข้อความ'],
+    ['shop_phone', 'tel', 'เบอร์โทรร้าน', 'ขึ้นเมื่อลูกค้ากด "ติดต่อร้าน"'],
+    ['shop_hours', 'text', 'เวลาเปิด-ปิด (ข้อความ)', 'เช่น ทุกวัน 10:00-20:00 (หยุดวันจันทร์) — ขึ้นเมื่อลูกค้ากด "ติดต่อร้าน"'],
+    ['shop_address', 'area', 'ที่ตั้งร้าน', ''],
+    ['shop_map_url', 'text', 'ลิงก์ Google Maps', 'เว้นว่างได้ ระบบค้นหาจากที่ตั้งให้'],
+  ]],
+  ['รับเงิน', [
+    ['promptpay_id', 'text', 'พร้อมเพย์', 'เบอร์มือถือ 10 หลัก หรือเลขผู้เสียภาษี 13 หลัก'],
+    ['unique_satang', 'bool', 'บวกเศษสตางค์ให้ยอดไม่ซ้ำกัน', 'ช่วยเทียบกับแจ้งเตือนเงินเข้า'],
+  ]],
+  ['จัดส่ง', [
+    ['delivery_fee', 'number', 'ค่าส่ง (บาท)', 'ใช้เมื่อไม่มีโซนจัดส่งเปิดอยู่'],
+    ['delivery_start_time', 'time', 'เวลาเริ่มส่งของวันนี้', 'ก่อนเวลานี้หน้าสั่งอาหารขึ้นว่า "วันนี้เริ่มส่ง …" (ยังสั่งได้)'],
+  ]],
+  ['หน้าสั่งอาหาร', [
+    ['showcase_title', 'text', 'หัวข้อเมนูโชว์อย่างเดียว', 'เช่น ☀️ เมนูเช้า 7:00–10:00 ที่หน้าร้าน'],
+    ['free_condiments', 'text', 'เครื่องปรุงฟรีให้ติ๊ก', 'คั่นด้วย , — เว้นว่าง = ไม่แสดง'],
+    ['note_required_modes', 'multi:note', 'ต้องกรอกหมายเหตุเมื่อเลือก', 'ไม่ติ๊กเลย = ไม่บังคับ'],
+    ['privacy_note', 'area', 'ข้อความเรื่องข้อมูลส่วนบุคคล (PDPA)', 'แสดงใต้ฟอร์มสั่งอาหาร'],
+  ]],
+  ['ครัว', [
+    ['kitchen_yellow_min', 'number', 'การ์ดเป็นสีเหลืองเมื่อรอเกิน (นาที)', ''],
+    ['kitchen_red_min', 'number', 'การ์ดเป็นสีแดงเมื่อรอเกิน (นาที)', ''],
+    ['queue_lead_min', 'number', 'ออเดอร์นัดเวลา เข้าคิวก่อนเวลานัด (นาที)', ''],
+  ]],
+  ['ข้อความ LINE (ใช้โควตาข้อความ)', [
+    ['staff_slip_alert', 'bool', 'แจ้งกลุ่มพนักงานเมื่อมีสลิปใหม่', '1 ข้อความต่อสลิป · ลูกค้าดูสถานะออเดอร์เองที่ "ออเดอร์ของฉัน" (ร้านไม่ส่งข้อความแจ้งทุกขั้น ประหยัดโควตา)'],
+  ]],
+  ['เก็บข้อมูล', [
+    ['keep_days', 'number', 'เก็บออเดอร์และรูปสลิปกี่วัน', 'เกินนี้ลบอัตโนมัติตอนปิดยอดตี 5 (ยอดรวมรายวันเก็บต่อ · ออเดอร์ที่ค้างจ่าย/ค้างคืนเงินไม่ลบ)'],
+  ]],
+];
+function admCfg() {
+  const c = st.adm.cfg;
+  const multi = (key, opts) => { const on = String(c[key] || '').split(',').map(s => s.trim()); return '<div class="pills">' + opts.map(o => '<label class="pp"><input type="checkbox" name="cf_' + key + '" value="' + esc(o) + '"' + (on.includes(o) ? ' checked' : '') + '>' + esc(o) + '</label>').join('') + '</div>'; };
+  const field = f => {
+    const [key, type, label, hint] = f, v = c[key] == null ? '' : String(c[key]), h = hint ? '<span class="hint">' + esc(hint) + '</span>' : '';
+    if (type === 'bool') return '<div class="setrow" style="padding:4px 0"><div class="tx"><b>' + esc(label) + '</b>' + (hint ? '<span>' + esc(hint) + '</span>' : '') + '</div><button class="sw" data-cf="' + key + '" aria-pressed="' + (v.toUpperCase() === 'TRUE') + '" aria-label="' + esc(label) + '" onclick="this.setAttribute(\'aria-pressed\', this.getAttribute(\'aria-pressed\')!==\'true\')"></button></div>';
+    if (type.startsWith('multi')) return '<div class="pgroup"><div class="g">' + esc(label) + '</div>' + multi(key, type === 'multi:note' ? NOTE_MODES : NOTIFY_ST) + h + '</div>';
+    if (type === 'area') return '<label>' + esc(label) + '<textarea data-cf="' + key + '" rows="3">' + esc(v) + '</textarea>' + h + '</label>';
+    if (type === 'time') return '<label>' + esc(label) + '<select data-cf="' + key + '"><option value="">ไม่แสดง</option>' + timeOpts(v, '') + '</select>' + h + '</label>';
+    return '<label>' + esc(label) + '<input data-cf="' + key + '"' + (type === 'number' ? ' type="number" inputmode="decimal" min="0" step="1"' : type === 'tel' ? ' type="tel" inputmode="tel"' : '') + ' value="' + esc(v) + '">' + h + '</label>';
+  };
+  return CFG_GROUPS.map(g => '<section class="card form"><b class="gt">' + esc(g[0]) + '</b>' + g[1].map(field).join('') + '</section>').join('') +
+    '<button class="btn btn-green btn-big" id="cfSave" onclick="admCfgSave()">บันทึกตั้งค่าร้าน</button>' +
+    '<p class="hint">เปิด-ปิดร้าน เวลาเปิด-ปิด วันหยุด ประกาศ อยู่ที่แท็บ "ร้าน"</p>';
+}
+async function admCfgSave() {
+  const c = st.adm.cfg, values = {};
+  CFG_GROUPS.forEach(g => g[1].forEach(([key, type]) => {
+    let v;
+    if (type.startsWith('multi')) v = [...document.querySelectorAll('input[name="cf_' + key + '"]:checked')].map(x => x.value).join(', ');
+    else { const el = document.querySelector('[data-cf="' + key + '"]'); if (!el) return; v = type === 'bool' ? (el.getAttribute('aria-pressed') === 'true' ? 'TRUE' : 'FALSE') : el.value.trim(); }
+    if (type === 'number' && (v === '' || isNaN(Number(v)) || Number(v) < 0)) { values.__bad = values.__bad || key; return; }
+    if (String(c[key] ?? '') !== v) values[key] = v;
+  }));
+  if (values.__bad) { const f = CFG_GROUPS.flatMap(g => g[1]).find(f => f[0] === values.__bad); toast('กรุณาใส่ตัวเลข: ' + f[2], 4000); return; }
+  if (Number(values.kitchen_red_min ?? c.kitchen_red_min) <= Number(values.kitchen_yellow_min ?? c.kitchen_yellow_min)) { toast('นาทีสีแดงต้องมากกว่าสีเหลือง', 4000); return; }
+  if (!Object.keys(values).length) { toast('ไม่มีอะไรเปลี่ยน'); return; }
+  const btn = $('cfSave'); btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+  if (await admCall('staff_admin_config_set', { values }, 'บันทึกแล้ว ' + Object.keys(values).length + ' รายการ')) Object.assign(c, values);
+  btn.disabled = false; btn.textContent = 'บันทึกตั้งค่าร้าน';
+}
+
+// --- สมุดเงิน ---
+function admPay() {
+  const p = st.adm.pay, rows = p.rows || [], t = p.totals || { in: 0, out: 0, byMethod: {} };
+  const today = ymd(nowDate());
+  return '<div class="card form"><div class="row2" style="align-items:end"><label style="flex:1">วันที่<input id="pDay" type="date" max="' + today + '" value="' + esc(st.adm.day) + '" onchange="admPayDay(this.value)"></label>' +
+      '<button class="btn btn-ghost" onclick="admPayStep(-1)" aria-label="วันก่อนหน้า">‹</button><button class="btn btn-ghost" onclick="admPayStep(1)" aria-label="วันถัดไป"' + (st.adm.day >= today ? ' disabled' : '') + '>›</button></div></div>' +
+    '<div class="statrow"><div class="stat2"><span>เงินเข้า</span><b>' + baht(t.in) + '</b></div><div class="stat2"><span>คืนเงิน</span><b>' + baht(t.out) + '</b></div><div class="stat2"><span>สุทธิ</span><b>' + baht((t.in || 0) - (t.out || 0)) + '</b></div></div>' +
+    (Object.keys(t.byMethod || {}).length ? '<p class="hint">เงินเข้า: ' + Object.entries(t.byMethod).map(([m, v]) => esc(m) + ' ' + baht(v) + ' ฿').join(' · ') + '</p>' : '') +
+    '<section class="card">' + (rows.length ? '<table class="ptab"><thead><tr><th>เวลา</th><th>ออเดอร์</th><th>รายการ</th><th class="r">บาท</th></tr></thead><tbody>' + rows.map(r => {
+      const out = /คืน/.test(r.type);
+      return '<tr><td>' + esc(r.time) + '</td><td>' + esc(r.queue || r.orderNo) + (r.queue && r.orderNo ? '<small>' + esc(r.orderNo) + '</small>' : '') + '</td>' +
+        '<td>' + esc(r.type) + ' · ' + esc(r.method) + '<small>' + esc([r.by, r.note].filter(Boolean).join(' · ')) + '</small></td><td class="r' + (out ? ' neg' : '') + '">' + (out ? '−' : '') + baht(r.amount) + '</td></tr>';
+    }).join('') + '</tbody></table>' : '<div class="setrow"><div class="tx"><span>ไม่มีรายการเงินวันนี้</span></div></div>') + '</section>' +
+    '<p class="hint">สมุดเงินบันทึกเอง ทุกครั้งที่ยืนยันสลิป รับเงินสด หรือคืนเงิน · แก้ไขไม่ได้ (กันตัวเลขหาย) ถ้าผิดให้บันทึกรายการคืน/รับเพิ่มจากหน้าออเดอร์</p>';
+}
+function admPayDay(v) { if (!v) return; st.adm.day = v; st.adm.pay = null; renderAdmin(); admLoad('pay'); }
+function admPayStep(n) { const d = new Date(st.adm.day + 'T12:00:00'); d.setDate(d.getDate() + n); const v = ymd(d); if (v > ymd(nowDate())) return; admPayDay(v); }
+
+// --- ส่งออก CSV ---
+const EXPORTS = [['orders', 'ออเดอร์'], ['items', 'รายการอาหารในออเดอร์'], ['payments', 'สมุดเงิน'], ['customers', 'ลูกค้า'], ['menu', 'เมนู'], ['options', 'ตัวเลือกเมนู'], ['zones', 'โซนจัดส่ง'], ['staff', 'พนักงาน']];
+function admExport() {
+  return '<section class="card">' + EXPORTS.map(e => '<div class="setrow"><div class="tx"><b>' + e[1] + '</b><span>ไฟล์ .csv เปิดด้วย Excel / Google Sheets ได้</span></div><button class="btn btn-ghost" onclick="admExportGo(\'' + e[0] + '\', this)">ดาวน์โหลด</button></div>').join('') + '</section>' +
+    '<p class="hint">ใน LINE จะเปิดเบราว์เซอร์ของมือถือเพื่อดาวน์โหลด · ลิงก์ใช้ได้ครั้งเดียวภายใน 2 นาที · ระบบสำรองข้อมูลลง Google Sheet ให้ทุกคืนอยู่แล้ว</p>';
+}
+async function admExportGo(table, btn) {
+  btn.disabled = true;
+  const d = await admCall('staff_admin_export_link', { table });
+  btn.disabled = false;
+  if (!d) return;
+  try { if (window.liff && liff.isInClient && liff.isInClient()) { liff.openWindow({ url: d.url, external: true }); return; } } catch (e) {}
+  const a = document.createElement('a'); a.href = d.url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// --- ตัวเลือกเมนู (ในหน้าแก้เมนู) ---
+async function loadMenuOpts(menuId) {
+  const box = $('mOpts'); if (!box) return;
+  const d = await api('staff_admin_options', { menuId }).catch(e => ({ ok: false, error: e.message }));
+  if (!$('mOpts') || !st.medit || st.medit.id !== menuId) return;
+  if (!d.ok) { box.innerHTML = '<span class="hint">โหลดตัวเลือกไม่สำเร็จ: ' + esc(d.error) + '</span>'; return; }
+  st.medit.opts = d.options; drawMenuOpts();
+}
+function drawMenuOpts() {
+  const list = st.medit.opts || [], groups = [...new Set(list.map(o => o.group))];
+  $('mOpts').innerHTML = (groups.length ? groups.map(g => {
+      const os = list.filter(o => o.group === g);
+      return '<div class="ogrp"><div class="g">' + esc(g) + (os.some(o => o.required) ? ' <em class="tag">บังคับเลือก 1</em>' : ' <em class="tag">เลือกได้หลายอย่าง</em>') + '</div>' +
+        os.map(o => '<div class="orow' + (o.on ? '' : ' off') + '"><span class="on">' + esc(o.name) + (o.price ? ' <small>+' + baht(o.price) + ' ฿</small>' : '') + (o.on ? '' : ' <small>(หมด)</small>') + '</span>' +
+          '<button class="lnk" onclick="optEdit(\'' + esc(o.id) + '\')">แก้</button><button class="lnk red" onclick="optDel(\'' + esc(o.id) + '\')">ลบ</button></div>').join('') + '</div>';
+    }).join('') : '<span class="hint">ยังไม่มีตัวเลือก</span>') +
+    '<button class="btn btn-ghost" onclick="optEdit(\'\')">+ เพิ่มตัวเลือก</button>';
+}
+function optEdit(id) {
+  const list = st.medit.opts || [], o = id ? list.find(x => x.id === id) : null, groups = [...new Set(list.map(x => x.group))];
+  const lastG = o ? o.group : (groups[groups.length - 1] || '');
+  const reqOf = g => list.some(x => x.group === g && x.required);
+  admConfirm(o ? 'แก้ตัวเลือก' : 'เพิ่มตัวเลือก', '<div class="form" style="padding:0">' +
+    '<label>กลุ่ม<input id="oGrp" list="oGrps" value="' + esc(lastG) + '" placeholder="เช่น เนื้อสัตว์ / เพิ่มพิเศษ"><datalist id="oGrps">' + groups.map(g => '<option value="' + esc(g) + '">').join('') + '</datalist></label>' +
+    '<label>ชื่อตัวเลือก<input id="oName" value="' + esc(o ? o.name : '') + '" placeholder="เช่น หมูสับ / ไข่ดาว"></label>' +
+    '<label>ราคาเพิ่ม (บาท)<input id="oPrice" type="number" inputmode="decimal" min="0" step="1" value="' + (o ? o.price : 0) + '"></label>' +
+    '<label class="ck"><input id="oReq" type="checkbox"' + ((o ? o.required : reqOf(lastG)) ? ' checked' : '') + '>บังคับเลือก 1 อย่างในกลุ่มนี้</label>' +
+    '<label class="ck"><input id="oOn" type="checkbox"' + (!o || o.on ? ' checked' : '') + '>มีของ (ลูกค้าเลือกได้)</label></div>', 'บันทึก', async () => {
+    const v = { id: o ? o.id : '', menuId: st.medit.id, group: $('oGrp').value.trim(), name: $('oName').value.trim(), price: Number($('oPrice').value || 0), required: $('oReq').checked, on: $('oOn').checked };
+    if (!v.group || !v.name) { toast('กรุณาใส่กลุ่มและชื่อตัวเลือก', 3000); return; }
+    if (v.price < 0) { toast('ราคาเพิ่มติดลบไม่ได้', 3000); return; }
+    const d = await admCall('staff_admin_option_save', v, 'บันทึกตัวเลือกแล้ว');
+    if (d) { if (o) Object.assign(o, v); else list.push(Object.assign(v, { id: d.id })); list.forEach(x => { if (x.group === v.group) x.required = v.required; }); st.medit.opts = list; drawMenuOpts(); st.pos.menu = null; loadMenu(); }
+  });
+}
+function optDel(id) {
+  const list = st.medit.opts || [], o = list.find(x => x.id === id); if (!o) return;
+  admConfirm('ลบตัวเลือก ' + o.name + ' ?', 'ถ้าแค่หมดชั่วคราว ให้กด "แก้" แล้วเอาติ๊ก "มีของ" ออก หรือกดที่ตัวเลือกในแท็บเมนู', 'ลบ', async () => {
+    if (await admCall('staff_admin_option_delete', { id }, 'ลบตัวเลือกแล้ว')) { st.medit.opts = list.filter(x => x.id !== id); drawMenuOpts(); st.pos.menu = null; loadMenu(); }
+  }, true);
+}
+function menuDel() {
+  const id = st.medit && st.medit.id, m = st.menu && st.menu.find(x => x.id === id); if (!m) return;
+  admConfirm('ลบเมนู ' + m.name + ' ?', 'ลบเมนูและตัวเลือกทั้งหมดของเมนูนี้ <b>กู้คืนไม่ได้</b><br><small>ออเดอร์เก่ายังมีชื่อเมนูนี้อยู่ · ถ้าแค่เลิกขายชั่วคราว ให้ปิดสวิตช์แทน</small>', 'ลบเมนู', async () => {
+    if (await admCall('staff_admin_menu_delete', { id }, 'ลบ ' + m.name + ' แล้ว')) { closeSign(); st.pos.menu = null; loadMenu(); }
+  }, true);
 }
 
 // ---------------- shop ----------------
@@ -1440,7 +1821,7 @@ function renderShop() {
       '<button class="btn btn-ghost" onclick="loadClosing()">' + (st.closing ? 'โหลดใหม่' : 'ดู') + '</button></div>' + closingHtml() + '</section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>ยอดย้อนหลัง</b><span>สรุปทุกวันตอนตี 5 (นับเฉพาะที่จ่ายแล้ว)</span></div>' +
       (st.hist ? '' : '<button class="btn btn-ghost" onclick="loadHistory(this)">ดู</button>') + '</div>' + histHtml() + '</section>' +
-    '<p class="hint">เวลาเปิด-ปิด วันหยุด โซนจัดส่ง และจำกัดจำนวนต่อวัน แก้ใน Google Sheet (แท็บ Config, Zones, Menu)</p>' +
+    '<p class="hint">โซนจัดส่ง พนักงาน ลูกค้า ตั้งค่าอื่น ๆ และสมุดเงิน อยู่ที่ เพิ่มเติม → จัดการร้าน · จำกัดจำนวนต่อวันแก้ที่หน้าแก้เมนู</p>' +
     '<p class="hint">เข้าใช้เป็น ' + esc(st.name) + ' · ' + (st.soundOn ? 'เสียงเตือนเปิดอยู่' : 'เสียงเตือนปิดอยู่') + '</p>';
 }
 // ---------------- ป้าย QR สั่งอาหาร (ติดเคาน์เตอร์ / โต๊ะ) ----------------
