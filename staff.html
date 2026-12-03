@@ -1918,12 +1918,13 @@ function renderShop() {
     '<p class="hint">เข้าใช้เป็น ' + esc(st.name) + ' · ' + (st.soundOn ? 'เสียงเตือนเปิดอยู่' : 'เสียงเตือนปิดอยู่') + '</p>';
 }
 // ---------------- ป้าย QR สั่งอาหาร (ติดเคาน์เตอร์ / โต๊ะ) ----------------
-const ORDER_URL = 'https://liff.line.me/' + LIFF_ID + '?src=shop';   // src=shop → ทานที่ร้าน / ซื้อกลับบ้าน ไม่ต้องบอกเวลา
+// ป้ายร้าน: เปิดหน้าเว็บตรง (ไม่บังคับเข้า LINE) — src=shop → ทานที่ร้าน / ซื้อกลับบ้าน ไม่ต้องบอกเวลา · จ่ายเคาน์เตอร์หรือโอน+อัปโหลดสลิป
+const ORDER_URL = 'https://mshying377.github.io/baansiphueak-order/?src=shop';
 function signHtml() {
   const qr = 'https://quickchart.io/qr?size=800&margin=2&ecLevel=M&text=' + encodeURIComponent(ORDER_URL);
   return '<h2>บ้านสีเผือก</h2><div class="big">สแกนสั่งอาหารได้เลย</div>' +
     '<img src="' + qr + '" alt="QR เปิดหน้าสั่งอาหารบ้านสีเผือก">' +
-    '<ol><li>สแกนด้วยกล้องมือถือหรือ LINE</li><li>เลือกเมนู แล้วเลือก "ทานที่ร้าน" หรือ "รับที่ร้าน"</li><li>โอนตามยอด ส่งสลิปในแชท แล้วรอเรียกคิว</li></ol>';
+    '<ol><li>สแกนด้วยกล้องมือถือ (ไม่ต้องใช้ LINE)</li><li>เลือกเมนู แล้วเลือก "ทานที่ร้าน" หรือ "ซื้อกลับบ้าน"</li><li>จ่ายที่เคาน์เตอร์ หรือโอนแล้วอัปโหลดสลิป แล้วรอเรียกคิว</li></ol>';
 }
 function openSign() {
   const sh = $('posSheet');
