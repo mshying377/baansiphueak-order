@@ -123,6 +123,8 @@
   .slipup label.btn { display: inline-flex; align-items: center; justify-content: center; }
   .slipup .ok { color: #1b5e20; font-weight: 700; }
   .slipup .bad { color: var(--danger); }
+  .combined { margin: 12px 0; padding: 12px; border-radius: 14px; background: #eef7f0; border: 1px solid #9ccc9f; display: grid; gap: 6px; justify-items: center; text-align: center; }
+  .combined img { width: 200px; max-width: 60vw; border-radius: 10px; border: 1px solid var(--line); background: #fff; }
   .paynote { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #fff4e5; color: #8a4b00; font-size: 14px; text-align: left; line-height: 1.5; }
   .qno { display: inline-block; background: var(--green); color: #fff; border-radius: 8px; padding: 0 8px; }
   .left { font-size: 12px; font-weight: 600; color: #b3261e; background: #fdecea; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
@@ -601,6 +603,14 @@ async function sendSlip(orderNo, input, msgId) {
   input.value = '';
 }
 
+/** มีหลายบิลรอโอน → ยอดรวม + QR ยอดรวม (โอนครั้งเดียว ส่งสลิปใบเดียว) */
+function combinedBox(u) {
+  return `<div class="combined"><b>คุณมี ${u.count} บิลรอโอน รวม ${baht(u.total)} บาท</b>
+    <div class="hint">${u.bills.map(b => esc(b.queue || '#' + b.no) + ' ' + baht(b.total)).join(' · ')}</div>
+    <img src="${esc(u.qrUrl)}" alt="QR ยอดรวม">
+    <div class="hint">โอนรวมครั้งเดียวด้วย QR นี้ แล้ว${guest ? 'อัปโหลดสลิปที่บิลใดบิลหนึ่ง' : 'ส่งรูปสลิปใบเดียวในแชท'} ร้านจะตรวจให้ทุกบิล</div></div>`;
+}
+
 const PAY_FIRST = 'กรุณาชำระเงินก่อน ระบบจะส่งรายการสั่งซื้อให้ร้านเมื่อได้รับการชำระเงินแล้วเท่านั้น ขออภัยในความไม่สะดวกค่ะ';
 async function showDone(o) {
   cart = [];
@@ -626,6 +636,7 @@ async function showDone(o) {
       ${o.zoneUnknown ? '<li>ร้านจะเช็คที่อยู่แล้ว<b>แจ้งค่าส่งในแชท</b> โอนค่าส่งเพิ่มภายหลัง</li>' : ''}
     </ol>
     ${guest ? slipUpload(o.orderNo, 'd') : '<button class="btn" id="backChat">กลับไปที่แชท</button>'}
+    ${o.unpaidAll ? combinedBox(o.unpaidAll) : ''}
     <button class="btn ghost" id="seeOrders" style="margin-top:10px">ดูออเดอร์ของฉัน${guest ? ' / สถานะ' : ''}</button>`;
   $('#seeOrders').onclick = () => openOrders();
 
@@ -642,6 +653,7 @@ async function showDone(o) {
 const PAY_LABEL = { unpaid: 'ยังไม่จ่าย', checking: 'รอร้านตรวจสลิป', paid: 'จ่ายแล้ว', cancel: 'ยกเลิก', later: 'จ่ายที่เคาน์เตอร์' };
 const FLOW = ['รอชำระ', 'รอตรวจสลิป', 'ชำระแล้ว', 'กำลังทำ', 'พร้อมรับ/กำลังส่ง', 'เสร็จสิ้น'];
 let myOrders = [];
+let myCombined = null;
 
 function showView(name) {
   closeSheets();
@@ -662,16 +674,17 @@ async function openOrders() {
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
     myOrders = data.orders;
+    myCombined = data.unpaidAll || null;
   } catch (e) {
     list.innerHTML = '<div class="banner">' + esc(e.message || 'โหลดออเดอร์ไม่สำเร็จ') + '</div>';
     return;
   }
-  list.innerHTML = myOrders.length ? myOrders.map((o, i) => `
+  list.innerHTML = (myCombined ? combinedBox(myCombined) : '') + (myOrders.length ? myOrders.map((o, i) => `
     <button class="ocard" data-i="${i}">
       <div class="row1"><span class="no">${o.queue ? 'คิว ' + esc(o.queue) : '#' + esc(o.no)}</span><span class="badge ${o.pay}">${PAY_LABEL[o.pay]}</span></div>
       <div class="what">${esc(o.items.map(it => it.name + ' x' + it.qty).join(', '))}</div>
       <div class="row1"><span class="sub">${esc(o.time)} · ${esc(o.status)}${o.refundDue ? ' · ร้านจะคืน ' + baht(o.refundDue) : ''}${o.shortDue ? ' · โอนขาด ' + baht(o.shortDue) : ''}</span><span class="amt2">${baht(o.total)}</span></div>
-    </button>`).join('') : '<div class="empty">ยังไม่มีออเดอร์<br><br><button class="btn" id="goMenu">ไปสั่งอาหาร</button></div>';
+    </button>`).join('') : '<div class="empty">ยังไม่มีออเดอร์<br><br><button class="btn" id="goMenu">ไปสั่งอาหาร</button></div>');
   list.onclick = e => {
     if (e.target.id === 'goMenu') return $('#toMenu').onclick();
     const b = e.target.closest('.ocard'); if (b) openOrder(myOrders[b.dataset.i]);
