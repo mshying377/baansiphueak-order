@@ -1546,7 +1546,7 @@ async function toggleOpt(id, row) {
 }
 
 // ---------------- จัดการร้าน (แทน Google Sheet) ----------------
-const ADM_SECS = [['staff', 'พนักงาน'], ['cust', 'ลูกค้า'], ['zones', 'โซนจัดส่ง'], ['cfg', 'ตั้งค่าร้าน'], ['pay', 'สมุดเงิน'], ['export', 'ส่งออก']];
+const ADM_SECS = [['staff', 'พนักงาน'], ['cust', 'ลูกค้า'], ['zones', 'โซนจัดส่ง'], ['hours', 'เวลาเปิด-ปิด'], ['cfg', 'ตั้งค่าร้าน'], ['pay', 'สมุดเงิน'], ['export', 'ส่งออก']];
 st.adm = { sec: 'staff', staff: null, me: '', cust: null, q: '', zones: null, cfg: null, pay: null, day: '', err: '' };
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const nowDate = () => new Date(Date.now() + (st.clockOff || 0));
@@ -1582,6 +1582,7 @@ function admBody() {
   const wait = '<div class="card empty"><div class="spin" aria-hidden="true"></div>กำลังโหลด…</div>';
   const err = a.err ? '<div class="card empty">' + esc(a.err) + '<button class="btn btn-ghost" onclick="admLoad(\'' + sec + '\')">ลองใหม่</button></div>' : '';
   if (sec === 'export') return admExport();
+  if (sec === 'hours') return st.shop ? hoursEditorHtml(st.shop) + '<p class="hint">เปิด-ปิดร้านชั่วคราว (สวิตช์ "เปิดรับออเดอร์") อยู่ที่แท็บ ร้าน — พนักงานทุกคนกดได้</p>' : '<div class="card empty">กำลังโหลด…</div>';
   const data = { staff: a.staff, cust: a.cust, zones: a.zones, cfg: a.cfg, pay: a.pay }[sec];
   if (data == null) return err || wait;
   return { staff: admStaff, cust: admCust, zones: admZones, cfg: admCfg, pay: admPay }[sec]();
@@ -1778,7 +1779,7 @@ function admCfg() {
   };
   return CFG_GROUPS.map(g => '<section class="card form"><b class="gt">' + esc(g[0]) + '</b>' + g[1].map(field).join('') + '</section>').join('') +
     '<button class="btn btn-green btn-big" id="cfSave" onclick="admCfgSave()">บันทึกตั้งค่าร้าน</button>' +
-    '<p class="hint">เปิด-ปิดร้าน เวลาเปิด-ปิด วันหยุด ประกาศ อยู่ที่แท็บ "ร้าน"</p>';
+    '<p class="hint">เวลาเปิด-ปิด / วันหยุด อยู่หัวข้อ "เวลาเปิด-ปิด" · สวิตช์เปิด-ปิดร้านชั่วคราวและประกาศหน้าเมนู อยู่ที่แท็บ "ร้าน"</p>';
 }
 async function admCfgSave() {
   const c = st.adm.cfg, values = {};
@@ -1916,6 +1917,22 @@ function menuDel() {
   }, true);
 }
 
+function openHoursAdmin() { st.adm.sec = 'hours'; show('admin'); }
+/** ตัวแก้เวลาเปิด-ปิด + วันหยุด (อยู่ใน จัดการร้าน → เวลาเปิด-ปิด) */
+function hoursEditorHtml(s) {
+  return '<section class="card form"><b>เวลาเปิด-ปิดรับออเดอร์</b>' +
+      '<div class="setrow" style="padding:0"><div class="tx"><b>ตั้งเวลาเปิด-ปิดอัตโนมัติ</b><span>ปิดสวิตช์ = ไม่ปิดเองตามเวลา</span></div>' +
+        '<button class="sw" id="fAuto" aria-pressed="' + hoursOn(s) + '" aria-label="ตั้งเวลาเปิด-ปิดอัตโนมัติ" onclick="toggleAuto()"></button></div>' +
+      '<div id="fTimes" class="row2"' + (hoursOn(s) ? '' : ' hidden') + '>' +
+        '<label style="flex:1">เปิด<select id="fOpen" onchange="hoursPreview()">' + timeOpts(s.open_time || '10:00', '') + '</select></label>' +
+        '<label style="flex:1">ปิด<select id="fClose" onchange="hoursPreview()">' + timeOpts(s.close_time || '20:00', s.open_time || '10:00') + '</select></label></div>' +
+      '<div class="pgroup"><div class="g">วันหยุดประจำ <small>(กดวันที่ร้านหยุด)</small></div><div class="pills">' +
+        ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'].map((d, i) => '<label class="pp"><input type="checkbox" name="fDay" value="' + (i + 1) + '"' +
+          ((s.closed_day_nums || []).includes(i + 1) ? ' checked' : '') + ' onchange="hoursPreview()">' + d + '</label>').join('') + '</div></div>' +
+      '<div id="fSum" class="hintbig" style="font-weight:700">' + esc(hoursText(hoursOn(s) ? s.open_time : '', hoursOn(s) ? s.close_time : '', s.closed_day_nums || [])) + '</div>' +
+      '<button class="btn btn-brown btn-big" onclick="saveHours(this)">บันทึกเวลา</button>' +
+    '</section>';
+}
 // ---------------- shop ----------------
 function renderStats() {
   const s = st.shop; if (!s) return;
@@ -1930,19 +1947,8 @@ function renderShop() {
       sw('shop_open', 'เปิดรับออเดอร์', esc('อัตโนมัติ ' + s.hours + (s.closed_days ? ' · หยุด' + s.closed_days : '')) + (s.shop_open && !s.open ? '<br>ตอนนี้ปิดตามเวลา' : '')) +
       sw('allow_delivery', 'จัดส่ง', '') + sw('allow_dine_in', 'ทานที่ร้าน', '') +
     '</section>' +
-    (!isAdmin() ? '<section class="card"><div class="setrow"><div class="tx"><b>เวลาเปิด-ปิดรับออเดอร์</b><span>' + esc(hoursText(hoursOn(s) ? s.open_time : '', hoursOn(s) ? s.close_time : '', s.closed_day_nums || [])) + ' · แก้ได้เฉพาะแอดมิน</span></div></div></section>' :
-    '<section class="card form"><b>เวลาเปิด-ปิดรับออเดอร์</b>' +
-      '<div class="setrow" style="padding:0"><div class="tx"><b>ตั้งเวลาเปิด-ปิดอัตโนมัติ</b><span>ปิดสวิตช์ = ไม่ปิดเองตามเวลา</span></div>' +
-        '<button class="sw" id="fAuto" aria-pressed="' + hoursOn(s) + '" aria-label="ตั้งเวลาเปิด-ปิดอัตโนมัติ" onclick="toggleAuto()"></button></div>' +
-      '<div id="fTimes" class="row2"' + (hoursOn(s) ? '' : ' hidden') + '>' +
-        '<label style="flex:1">เปิด<select id="fOpen" onchange="hoursPreview()">' + timeOpts(s.open_time || '10:00', '') + '</select></label>' +
-        '<label style="flex:1">ปิด<select id="fClose" onchange="hoursPreview()">' + timeOpts(s.close_time || '20:00', s.open_time || '10:00') + '</select></label></div>' +
-      '<div class="pgroup"><div class="g">วันหยุดประจำ <small>(กดวันที่ร้านหยุด)</small></div><div class="pills">' +
-        ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'].map((d, i) => '<label class="pp"><input type="checkbox" name="fDay" value="' + (i + 1) + '"' +
-          ((s.closed_day_nums || []).includes(i + 1) ? ' checked' : '') + ' onchange="hoursPreview()">' + d + '</label>').join('') + '</div></div>' +
-      '<div id="fSum" class="hintbig" style="font-weight:700">' + esc(hoursText(hoursOn(s) ? s.open_time : '', hoursOn(s) ? s.close_time : '', s.closed_day_nums || [])) + '</div>' +
-      '<button class="btn btn-brown btn-big" onclick="saveHours(this)">บันทึกเวลา</button>' +
-    '</section>') +
+    '<section class="card"><div class="setrow"><div class="tx"><b>เวลาเปิด-ปิดรับออเดอร์</b><span>' + esc(hoursText(hoursOn(s) ? s.open_time : '', hoursOn(s) ? s.close_time : '', s.closed_day_nums || [])) + (isAdmin() ? '' : ' · แก้ได้เฉพาะแอดมิน') + '</span></div>' +
+      (isAdmin() ? '<button class="btn btn-ghost" onclick="openHoursAdmin()">แก้</button>' : '') + '</div></section>' +
     '<section class="card form">' +
       '<label>ประกาศหน้าเมนู<textarea id="fAnn" rows="2" placeholder="เว้นว่าง = ไม่แสดง">' + esc(s.announcement) + '</textarea></label>' +
       '<label>ข้อความตอนปิดร้าน<input id="fClosed" type="text" value="' + esc(s.closed_message) + '"></label>' +
@@ -1958,7 +1964,7 @@ function renderShop() {
       '<button class="btn btn-ghost" onclick="loadClosing()">' + (st.closing ? 'โหลดใหม่' : 'ดู') + '</button></div>' + closingHtml() + '</section>' +
     '<section class="card"><div class="setrow"><div class="tx"><b>ยอดย้อนหลัง</b><span>สรุปทุกวันตอนตี 5 (นับเฉพาะที่จ่ายแล้ว)</span></div>' +
       (st.hist ? '' : '<button class="btn btn-ghost" onclick="loadHistory(this)">ดู</button>') + '</div>' + histHtml() + '</section>' +
-    '<p class="hint">โซนจัดส่ง พนักงาน ลูกค้า ตั้งค่าอื่น ๆ และสมุดเงิน อยู่ที่ เพิ่มเติม → จัดการร้าน · จำกัดจำนวนต่อวันแก้ที่หน้าแก้เมนู</p>' +
+    '<p class="hint">เวลาเปิด-ปิด โซนจัดส่ง พนักงาน ลูกค้า ตั้งค่าอื่น ๆ และสมุดเงิน อยู่ที่ เพิ่มเติม → จัดการร้าน (แอดมิน) · จำกัดจำนวนต่อวันแก้ที่หน้าแก้เมนู</p>' +
     '<p class="hint">เข้าใช้เป็น ' + esc(st.name) + ' · ' + (st.soundOn ? 'เสียงเตือนเปิดอยู่' : 'เสียงเตือนปิดอยู่') + '</p>';
 }
 // ---------------- ป้าย QR สั่งอาหาร (ติดเคาน์เตอร์ / โต๊ะ) ----------------
@@ -2081,7 +2087,7 @@ async function saveHours(btn) {
       st.shop = d.shop;
     }
     toast('บันทึกเวลาแล้ว · ตอนนี้' + (st.shop.open ? 'เปิดรับออเดอร์' : 'ปิดรับออเดอร์'));
-    renderShop(); badgeOnly();
+    render(); badgeOnly();
   } catch (err) { toast('บันทึกไม่สำเร็จ: ' + (err.message || err), 4000); btn.disabled = false; btn.textContent = 'บันทึกเวลา'; }
 }
 async function saveTexts(btn) {
