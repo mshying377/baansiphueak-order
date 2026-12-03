@@ -218,9 +218,23 @@ async function refreshMenu() {
   return refreshing;
 }
 
+// เมนูตอนเปิดหน้า: อ่านจากสำเนาบน Cloudflare (เร็ว ~0.2 วินาที) ถ้าไม่ได้ภายใน 4 วินาที ใช้ Apps Script ตรง ๆ
+// (ตอนกดสั่งยังเช็กกับ Apps Script / Sheet จริงเสมอ)
+const MENU_URL = 'https://baansiphueak-menu.mshying377.workers.dev/menu';
+async function loadMenuFast() {
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
+    const r = await fetch(MENU_URL, { signal: ctl.signal }); clearTimeout(t);
+    const j = await r.json();
+    if (j && Array.isArray(j.items)) return j;
+  } catch (e) { /* ใช้ Apps Script แทน */ }
+  const r2 = await fetch(API_URL + '?action=menu');
+  return r2.json();
+}
+
 async function main() {
   // โหลดเมนูพร้อมกับเข้าสู่ระบบ LINE (ไม่ต้องรอกัน) — ไม่ต้องใช้ตัวตนลูกค้า
-  const menuP = fetch(API_URL + '?action=menu').then(r => r.json());
+  const menuP = loadMenuFast();
   menuP.catch(() => {});
   try {
     await liff.init({ liffId: LIFF_ID });
