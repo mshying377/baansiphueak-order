@@ -117,6 +117,12 @@
   .privacy { margin-top: 10px; line-height: 1.5; }
   .banner.info { background: #eaf4ff; color: #0b4a7a; white-space: pre-line; }
   .notice { margin-top: 6px; color: #0b4a7a; }
+  .guestbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #eef7f0; color: #1d4d2b; }
+  .guestbar button { border: 1px solid #9ccc9f; background: #fff; color: #1b5e20; border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .slipup { margin: 12px 0; display: grid; gap: 6px; justify-items: center; }
+  .slipup label.btn { display: inline-flex; align-items: center; justify-content: center; }
+  .slipup .ok { color: #1b5e20; font-weight: 700; }
+  .slipup .bad { color: var(--danger); }
   .paynote { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #fff4e5; color: #8a4b00; font-size: 14px; text-align: left; line-height: 1.5; }
   .qno { display: inline-block; background: var(--green); color: #fff; border-radius: 8px; padding: 0 8px; }
   .left { font-size: 12px; font-weight: 600; color: #b3261e; background: #fdecea; border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
@@ -132,6 +138,7 @@
 <div id="app">
   <header><div class="top"><h1 id="shopName">กำลังโหลดเมนู…</h1><button class="pill" id="toOrders">🧾 ออเดอร์ของฉัน</button></div><nav id="cats"></nav></header>
   <div id="closed" class="banner" hidden></div>
+  <div id="guestBar" class="banner guestbar" hidden></div>
   <div id="announce" class="banner info" hidden></div>
   <main id="menu"><div class="loading">กำลังโหลด…</div></main>
   <div id="cartBar" hidden>
@@ -166,6 +173,17 @@ let profile = null;
 let saved = null;     // ข้อมูลลูกค้าเก่าจากแท็บ Customers {name, phone, address, locked, lastDelivery}
 let cart = [];        // [{key, menuId, name, optText, options, unit, qty}]
 let geo = '';         // "lat,lng" จากปุ่มแชร์ตำแหน่ง (ไม่บังคับ)
+let guest = false;   // สแกนป้ายร้านโดยไม่เข้า LINE → สั่งได้เลย (ใช้รหัสสุ่มในเครื่องแทนบัญชี LINE)
+let guestId = '';
+function getGuestId() {
+  try { const v = localStorage.getItem('bsp_guest'); if (/^guest_[0-9a-f]{32}$/.test(v || '')) return v; } catch (e) {}
+  const b = new Uint8Array(16); crypto.getRandomValues(b);
+  const id = 'guest_' + [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+  try { localStorage.setItem('bsp_guest', id); } catch (e) {}
+  return id;
+}
+/** ตัวตนลูกค้าสำหรับเรียกระบบ: LINE (idToken) หรือ guestId */
+const ident = () => guest ? { guestId } : { idToken: liff.getIDToken() };
 let atShop = false;   // เปิดจากป้าย QR ที่ร้าน (?src=shop) → ทานที่ร้าน / ซื้อกลับบ้าน เท่านั้น ไม่ต้องบอกเวลา
 
 // ===== เมนูเปลี่ยนระหว่างลูกค้าเลือก (ร้านปิดเมนู / ตัวเลือกหมด / ร้านปิด) =====
@@ -237,16 +255,23 @@ async function main() {
   menuP.catch(() => {});
   try {
     await liff.init({ liffId: LIFF_ID });
-    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
-    const profP = liff.getProfile().catch(() => null);
+    const q = new URLSearchParams(location.search);
+    const state = new URLSearchParams((q.get('liff.state') || '').replace(/^[^?]*\?/, ''));
+    atShop = (q.get('src') || state.get('src')) === 'shop';
+    // ป้ายร้าน + เปิดนอกแอป LINE + ยังไม่ได้เข้าสู่ระบบ → สั่งแบบไม่ใช้ LINE
+    guest = atShop && !liff.isInClient() && !liff.isLoggedIn();
+    if (!guest && !liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return; }
+    if (guest) guestId = getGuestId();
+    const profP = guest ? Promise.resolve(null) : liff.getProfile().catch(() => null);
     loadSaved();
     shop = await menuP;
     profile = await profP;
     renderMenu();
-    // เปิดจากปุ่ม "ดูออเดอร์ของฉัน" ในแชท (liff.line.me/<id>?view=orders)
-    const q = new URLSearchParams(location.search);
-    const state = new URLSearchParams((q.get('liff.state') || '').replace(/^[^?]*\?/, ''));
-    atShop = (q.get('src') || state.get('src')) === 'shop';
+    if (guest) {
+      $('#guestBar').hidden = false;
+      $('#guestBar').innerHTML = '<span>สั่งได้เลย ไม่ต้องใช้ LINE</span><button type="button" id="useLine">เข้าผ่าน LINE</button>';
+      $('#useLine').onclick = () => liff.login({ redirectUri: location.href });
+    }
     if (q.get('view') === 'orders' || state.get('view') === 'orders') openOrders();
     // เปิดจากปุ่ม "สั่งเมนูนี้" ในการ์ดเมนูในแชท (liff.line.me/<id>?item=M01)
     const itemId = q.get('item') || state.get('item');
@@ -259,6 +284,7 @@ async function main() {
 
 // ส่ง ID token ทาง POST (ไม่ใส่ใน URL) ถ้าโหลดไม่ได้ ลูกค้าก็แค่กรอกเอง
 async function loadSaved() {
+  if (guest) { try { saved = JSON.parse(localStorage.getItem('bsp_guest_info') || 'null'); } catch (e) { saved = null; } return; }
   try {
     const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'profile', idToken: liff.getIDToken() }) });
     saved = (await res.json()).customer || null;
@@ -417,8 +443,8 @@ function openCart() {
     <div class="locked"><b>${esc(saved.name)}</b> · ${esc(saved.phone)}
       ${keep.delivery && addrLocked ? `<div>${esc(saved.address)}</div>` : ''}
       <small>ร้านบันทึกข้อมูลนี้ไว้ให้แล้ว ต้องการเปลี่ยน กรุณาแจ้งร้านในแชท</small></div>` : `
-    <label class="f">ชื่อผู้รับ</label><input class="f" id="cName" value="${esc(keep.name)}">
-    <label class="f">เบอร์โทร</label><input class="f" id="cPhone" type="tel" inputmode="tel" value="${esc(keep.phone)}">`;
+    <label class="f">${guest ? 'ชื่อ หรือเลขโต๊ะ' : 'ชื่อผู้รับ'}</label><input class="f" id="cName" value="${esc(keep.name)}"${guest ? ' placeholder="เช่น โต๊ะ 3 / คุณเอ"' : ''}>
+    <label class="f">เบอร์โทร${guest ? ' (ไม่บังคับ)' : ''}</label><input class="f" id="cPhone" type="tel" inputmode="tel" value="${esc(keep.phone)}">`;
   const addrInput = addrLocked ? '' :
     `<div ${keep.delivery ? '' : 'hidden'}><label class="f">ที่อยู่จัดส่ง</label><textarea class="f" id="cAddr" rows="3">${esc(keep.address)}</textarea></div>`;
   const geoPick = keep.delivery && navigator.geolocation ? `<div class="geo">${geo
@@ -446,7 +472,7 @@ function openCart() {
         <label><input type="radio" name="pay" value="now" ${keep.pay !== 'later' ? 'checked' : ''}>โอนตอนนี้</label>
         <label><input type="radio" name="pay" value="later" ${keep.pay === 'later' ? 'checked' : ''}>จ่ายทีหลังที่เคาน์เตอร์</label>
       </div>
-      ${keep.pay === 'later' ? '<div class="hint">ร้านเริ่มทำให้เลย จ่ายเงินสดหรือสแกนจ่ายที่เคาน์เตอร์ก่อนกลับ</div>' : ''}` : shop.allowDelivery || shop.allowDineIn ? `
+      ${keep.pay === 'later' ? '<div class="hint">ร้านเริ่มทำให้เลย จ่ายเงินสดหรือสแกนจ่ายที่เคาน์เตอร์ก่อนกลับ</div>' : guest ? '<div class="hint">โอนแล้วอัปโหลดรูปสลิปในหน้าถัดไป</div>' : ''}` : shop.allowDelivery || shop.allowDineIn ? `
       <label class="f">รับอาหาร</label>
       <div class="seg">
         <label><input type="radio" name="mode" value="pickup" ${keep.mode === 'pickup' ? 'checked' : ''}>รับที่ร้าน</label>
@@ -519,7 +545,7 @@ async function submitOrder() {
   }
   const body = {
     action: 'order',
-    idToken: liff.getIDToken(),
+    ...ident(),
     items: cart.map(l => ({ menuId: l.menuId, qty: l.qty, options: l.options })),
     customer: {
       name: $('#cName')?.value ?? saved?.name ?? '', phone: $('#cPhone')?.value ?? saved?.phone ?? '',
@@ -538,12 +564,41 @@ async function submitOrder() {
     const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
+    if (guest) try { localStorage.setItem('bsp_guest_info', JSON.stringify({ name: body.customer.name, phone: body.customer.phone })); } catch (e) {}
     showDone(data);
   } catch (e) {
     $('#cartErr').textContent = e.message || 'ส่งออเดอร์ไม่สำเร็จ';
     btn.disabled = false; btn.textContent = 'ยืนยันสั่งอาหาร';
     if (/หมด|ปิดขาย|เหลือวันนี้/.test(String(e.message))) { await refreshMenu(); $('#cartErr').textContent = e.message; }
   }
+}
+
+/** ปุ่มอัปโหลดสลิป (ลูกค้าไม่ผ่าน LINE) */
+function slipUpload(orderNo, k) {
+  return `<div class="slipup"><label class="btn">📎 อัปโหลดรูปสลิป<input type="file" accept="image/*" hidden onchange="sendSlip('${esc(orderNo)}', this, 'sm${k}')"></label>
+    <div class="hint" id="sm${k}">เลือกรูปสลิปจากอัลบั้ม หรือถ่ายหน้าจอสลิปแล้วเลือก</div></div>`;
+}
+async function sendSlip(orderNo, input, msgId) {
+  const f = input.files && input.files[0]; if (!f) return;
+  const msg = $('#' + msgId);
+  msg.className = 'hint'; msg.textContent = 'กำลังส่งสลิป…';
+  try {
+    const image = await new Promise((ok, bad) => {   // ย่อด้านยาวสุด 1600px พอให้ร้านอ่าน QR ได้
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => { const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85)); };
+      img.onerror = () => bad(new Error('เปิดรูปนี้ไม่ได้ ลองรูปอื่น'));
+      img.src = url;
+    });
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'guest_slip', guestId, orderNo, image }) });
+    const d = await res.json();
+    if (!d.ok) throw new Error(d.error);
+    msg.className = 'ok'; msg.textContent = '✅ ส่งสลิปแล้ว รอร้านตรวจ (ดูสถานะได้ที่ "ออเดอร์ของฉัน")';
+  } catch (e) {
+    msg.className = 'bad'; msg.textContent = e.message || 'ส่งสลิปไม่สำเร็จ ลองใหม่';
+  }
+  input.value = '';
 }
 
 const PAY_FIRST = 'กรุณาชำระเงินก่อน ระบบจะส่งรายการสั่งซื้อให้ร้านเมื่อได้รับการชำระเงินแล้วเท่านั้น ขออภัยในความไม่สะดวกค่ะ';
@@ -558,7 +613,7 @@ async function showDone(o) {
     ${o.queue ? `<div class="hint">เลขออเดอร์ #${esc(o.orderNo)} · แจ้งเลขคิวนี้ตอนมารับ/ทานที่ร้าน</div>` : ''}
     ${o.payLater ? `<div class="hint">ร้านเริ่มทำให้แล้ว · ยอดที่ต้องจ่าย</div>
     <div class="amt">${baht(o.total)}</div>
-    <div class="hint"><b>จ่ายที่เคาน์เตอร์ได้เลย</b> (เงินสดหรือสแกนจ่าย) บอกเลขคิวกับพนักงาน<br>หรือจะโอนตาม QR นี้ แล้วส่งรูปสลิปในแชทก็ได้</div>
+    <div class="hint"><b>จ่ายที่เคาน์เตอร์ได้เลย</b> (เงินสดหรือสแกนจ่าย) บอกเลขคิวกับพนักงาน<br>หรือจะโอนตาม QR นี้ แล้ว${guest ? 'อัปโหลดรูปสลิปด้านล่าง' : 'ส่งรูปสลิปในแชท'}ก็ได้</div>
     <img src="${esc(o.qrUrl)}" alt="PromptPay QR" style="max-width:200px">
     ` : `<div class="hint">ยอดที่ต้องโอน</div>
     <div class="amt">${baht(o.total)}</div>
@@ -567,15 +622,16 @@ async function showDone(o) {
     <ol ${o.payLater ? 'hidden' : ''}>
       <li>สแกน QR หรือกดค้างที่รูปเพื่อบันทึก แล้วโอนผ่านแอปธนาคาร</li>
       <li>โอนยอด <b>${baht(o.total)}</b> ให้ตรงทุกสตางค์</li>
-      <li>ส่งรูป<b>สลิปโอนเงิน</b>ในแชท LINE ของร้าน</li>
+      <li>${guest ? 'กด <b>อัปโหลดรูปสลิป</b> ด้านล่าง' : 'ส่งรูป<b>สลิปโอนเงิน</b>ในแชท LINE ของร้าน'}</li>
       ${o.zoneUnknown ? '<li>ร้านจะเช็คที่อยู่แล้ว<b>แจ้งค่าส่งในแชท</b> โอนค่าส่งเพิ่มภายหลัง</li>' : ''}
     </ol>
-    <button class="btn" id="backChat">กลับไปที่แชท</button>
-    <button class="btn ghost" id="seeOrders" style="margin-top:10px">ดูออเดอร์ของฉัน</button>`;
+    ${guest ? slipUpload(o.orderNo, 'd') : '<button class="btn" id="backChat">กลับไปที่แชท</button>'}
+    <button class="btn ghost" id="seeOrders" style="margin-top:10px">ดูออเดอร์ของฉัน${guest ? ' / สถานะ' : ''}</button>`;
   $('#seeOrders').onclick = () => openOrders();
 
   // ส่งข้อความในนามลูกค้า → บอทตอบสรุปออเดอร์ + QR ในแชท (ใช้ reply ไม่เสียโควตา push)
   // (ทำได้เฉพาะเมื่อเปิดจากในแชทของร้าน ถ้าไม่ได้ ลูกค้ายังเห็น QR ในหน้านี้อยู่ดี)
+  if (guest) return;
   if (liff.isInClient()) {
     await liff.sendMessages([{ type: 'text', text: 'ยืนยันออเดอร์ ' + (o.queue ? 'คิว ' + o.queue + ' ' : '') + '#' + o.orderNo }]).catch(() => {});
   }
@@ -602,7 +658,7 @@ async function openOrders() {
   const list = $('#orderList');
   list.innerHTML = '<div class="loading">กำลังโหลดออเดอร์…</div>';
   try {
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'myorders', idToken: liff.getIDToken() }) });
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'myorders' }, ident())) });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
     myOrders = data.orders;
@@ -651,8 +707,9 @@ function openOrder(o) {
     ${o.delivery && o.address ? `<div class="hint">ส่งที่: ${esc(o.address)}</div>` : ''}
     ${o.note ? `<div class="hint">หมายเหตุ: ${esc(o.note)}</div>` : ''}
     ${o.qrUrl ? `<div class="qrpay"><img src="${esc(o.qrUrl)}" alt="PromptPay QR">
-      <div class="hint">สแกนจ่าย ${baht(o.shortDue || o.total)} (ตรงทุกสตางค์) แล้วส่งรูปสลิปในแชทของร้าน</div>
+      <div class="hint">สแกนจ่าย ${baht(o.shortDue || o.total)} (ตรงทุกสตางค์) แล้ว${guest ? 'อัปโหลดรูปสลิปด้านล่าง' : 'ส่งรูปสลิปในแชทของร้าน'}</div>
       ${o.pay === 'unpaid' ? `<div class="paynote">📌 ${PAY_FIRST}</div>` : ''}</div>` : ''}
+    ${guest && ['unpaid', 'checking', 'later'].includes(o.pay) ? slipUpload(o.no, 'o') : ''}
     <div class="err" id="reErr"></div>
     <button class="btn" id="reorder">สั่งซ้ำ</button>`;
   el.onclick = e => { if (e.target.hasAttribute('data-close')) closeSheets(); };
