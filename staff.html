@@ -663,7 +663,7 @@ function soundBanner() {
 
 function nextStep(o) {
   const deliver = o.mode === 'จัดส่ง';
-  if (o.status === S.PD) return { to: S.CK, label: 'เริ่มทำ', cls: 'btn-blue' };
+  // ชำระแล้ว → รอครัว: ไม่มีปุ่ม "เริ่มทำ" ในแท็บออเดอร์ (ครัวเริ่มเองตอนติ๊กจานแรก / ปุ่มในแท็บครัว)
   if (o.status === S.CK) return { to: S.RD, label: deliver ? 'ทำเสร็จ ออกไปส่ง' : 'ทำเสร็จ พร้อมรับ', cls: 'btn-blue' };
   if (o.status === S.RD) return { to: S.DN, label: deliver ? 'ส่งถึงแล้ว' : 'ลูกค้ารับแล้ว', cls: 'btn-green' };
   return null;
