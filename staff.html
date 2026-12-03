@@ -560,8 +560,8 @@ async function loadOrders(first) {
 // ---------------- อ่าน QR ในสลิป (ในเครื่องนี้ ไม่ส่งรูปไปที่อื่น) → สมุดสลิปกันสลิปซ้ำ ----------------
 st.scanned = new Set(); st.scanQ = []; st.scanning = false;
 function queueScans() {
-  st.orders.filter(o => o.slips && o.slipId && !o.qrState && !st.scanned.has(o.slipId) && o.status !== S.CN && o.status !== S.DN)
-    .forEach(o => { st.scanned.add(o.slipId); st.scanQ.push(o.no); });
+  st.orders.filter(o => o.slips && o.slipId && (!o.qrState || o.unscanned) && !st.scanned.has(o.no + ':' + o.slips) && o.status !== S.CN && o.status !== S.DN)
+    .forEach(o => { st.scanned.add(o.no + ':' + o.slips); st.scanQ.push(o.no); });
   runScans();
 }
 async function runScans() {
@@ -571,15 +571,20 @@ async function runScans() {
     const no = st.scanQ.shift();
     try {
       const d = await api('staff_slip', { orderNo: no });
-      if (!d.ok || !d.slipId || d.qrState) continue;
-      const qr = d.image ? await readQR(d.image) : '';
-      if (qr === null) continue;                 // โหลดตัวอ่าน QR ไม่ได้ — ไม่ติดธงผิด ๆ
-      const r = await api('staff_slipqr', { slipId: d.slipId, qr });
-      const o = st.orders.find(x => x.no === no);
-      if (o && r.ok) {
-        o.qrState = r.state; o.qrNote = r.note; o.dup = o.dup || r.state === 'dup';
-        if (r.state === 'dup') { beep(2); toast('⚠ สลิปซ้ำ ' + qlabel(o), 6000); }
-        render(); if (st.openNo === no) renderDetail(false);
+      if (!d.ok || !d.slipId) continue;
+      // ตรวจทุกสลิปของบิลที่ยังไม่ได้อ่าน QR (ไม่ใช่แค่ใบล่าสุด)
+      const items = (d.list && d.list.length ? d.list : [{ id: d.slipId, image: d.image, qrState: d.qrState }]).filter(x => x.id && x.image && !x.qrState);
+      for (const it of items) {
+        const qr = await readQR(it.image);
+        if (qr === null) continue;               // โหลดตัวอ่าน QR ไม่ได้ — ไม่ติดธงผิด ๆ
+        const r = await api('staff_slipqr', { slipId: it.id, qr });
+        const o = st.orders.find(x => x.no === no);
+        if (o && r.ok) {
+          if (it.id === d.slipId) { o.qrState = r.state; o.qrNote = r.note; }
+          o.dup = o.dup || r.state === 'dup';
+          if (r.state === 'dup') { beep(2); toast('⚠ สลิปซ้ำ ' + qlabel(o), 6000); }
+          render(); if (st.openNo === no) renderDetail(false);
+        }
       }
     } catch (e) { /* ลองใหม่รอบหน้าไม่ได้ เพราะ scanned แล้ว — ดูเองในรายละเอียด */ }
   }
@@ -1292,15 +1297,26 @@ function askReceive(no, method, amount) {
   const o = st.orders.find(x => x.no === no); if (!o) return;
   const due = amount !== undefined ? amount : dueOf(o);
   const el = $('kAsk');
+  const others = method === 'transfer' && amount === undefined ? moveTargets(o).filter(x => dueOf(x) > 0.004) : [];
   el.innerHTML = '<div class="box"><h3 id="kAskT">รับเงิน ' + esc(qlabel(o)) + '</h3>' +
-    '<div class="hint">ต้องจ่าย <b>' + baht(due) + ' บาท</b>' + (o.status === S.WC ? ' · ใส่ยอดตามที่เห็นในสลิป' : '') + '</div>' +
-    '<input id="rcvAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + due + '" oninput="rcvHint(' + due + ')">' +
+    '<div class="hint">ต้องจ่าย <b id="rcvDue">' + baht(due) + '</b> บาท' + (o.status === S.WC ? ' · ใส่ยอดตามที่เห็นในสลิป' : '') + '</div>' +
+    (others.length ? '<div class="pgroup"><div class="g">โอนรวมหลายบิล? <small>(ติ๊กบิลอื่นของลูกค้าคนนี้ที่อยู่ในสลิปเดียวกัน)</small></div>' +
+      others.map(x => '<label class="ck"><input type="checkbox" name="rcvO" value="' + esc(x.no) + '" data-due="' + dueOf(x) + '" onchange="rcvMulti()">' + esc(qlabel(x)) + ' · ' + baht(dueOf(x)) + ' บาท <small>(' + esc(stLabel(x)) + ')</small></label>').join('') + '</div>' : '') +
+    '<input id="rcvAmt" type="number" inputmode="decimal" min="0" step="0.01" value="' + due + '" oninput="rcvHint(st.rcv.due)">' +
     '<div class="pills"><label class="pp"><input type="radio" name="rcvM" value="transfer"' + (method === 'transfer' ? ' checked' : '') + '>โอน</label>' +
       '<label class="pp"><input type="radio" name="rcvM" value="cash"' + (method === 'cash' ? ' checked' : '') + '>เงินสด</label></div>' +
     '<div id="rcvHint" class="hintbig"></div><div id="rcvBtns" class="row"></div></div>';
   el.classList.remove('hidden');
-  st.rcv = { no, due };
+  st.rcv = { no, due, base: due };
   rcvHint(due);
+}
+/** ติ๊กบิลอื่น → ยอดที่ต้องจ่ายรวม */
+function rcvMulti() {
+  const extra = [...document.querySelectorAll('#kAsk input[name="rcvO"]:checked')].reduce((s, x) => s + Number(x.dataset.due), 0);
+  st.rcv.due = Math.round((st.rcv.base + extra) * 100) / 100;
+  $('rcvDue').textContent = baht(st.rcv.due);
+  if (!extra || Number($('rcvAmt').value) < st.rcv.due) $('rcvAmt').value = st.rcv.due;
+  rcvHint(st.rcv.due);
 }
 function rcvHint(due) {
   const a = Number($('rcvAmt').value) || 0, d = Math.round((a - due) * 100) / 100, no = st.rcv.no;
@@ -1319,9 +1335,16 @@ function rcvHint(due) {
 async function doReceive(short) {
   const amount = Number($('rcvAmt').value) || 0, method = (document.querySelector('input[name="rcvM"]:checked') || {}).value || 'transfer';
   const no = st.rcv.no;
+  const others = [...document.querySelectorAll('#kAsk input[name="rcvO"]:checked')].map(x => x.value);
   $('kAsk').classList.add('hidden');
   st.busy = true;
   try {
+    if (others.length) {   // สลิปเดียวจ่ายหลายบิล
+      const m = await api('staff_receive_multi', { orderNo: no, others, amount, method });
+      if (!m.ok) throw new Error(m.error);
+      toast('รับเงินแล้ว ' + m.bills + ' บิล' + (m.balance > 0.004 ? ' · ต้องคืน ' + baht(m.balance) : ''));
+      st.busy = false; await loadOrders(true); return;
+    }
     const d = await api('staff_receive', { orderNo: no, amount, method, short });
     if (!d.ok) throw new Error(d.error);
     const o = st.orders.find(x => x.no === no);
